@@ -5,7 +5,7 @@ Crie figurinhas para o WhatsApp direto do celular: **paradas ou animadas (GIF), 
 👉 **Abrir o app:** https://marcelokielwagen.github.io/sticker/
 
 ## Como usar
-1. Escolha uma foto, GIF ou vídeo (galeria ou câmera), ajuste o zoom e escreva um texto se quiser.
+1. Escolha uma foto, GIF ou vídeo (galeria ou câmera), ajuste o zoom e escreva um texto se quiser. No vídeo, escolha o trecho (começo e duração, até 15s).
 2. (Opcional) Grave sua voz ou escolha um áudio/música (até 15 segundos).
 3. Escolha **Parada** ou **Animada (GIF)** e o tipo de animação (falando, tremendo, pulando, pulsando, girando).
 4. Toque em **Gerar** e depois em **Enviar** → escolha o WhatsApp.

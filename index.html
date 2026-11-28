@@ -89,6 +89,12 @@
     <input id="fileCam" type="file" accept="image/*,video/*" capture="environment">
 
     <div class="stage"><canvas id="preview" width="512" height="512"></canvas></div>
+    <div id="vTrim" class="hidden">
+      <label class="lab" for="vStart">🎬 Começo do trecho: <b id="vStartLbl">0,0s</b> <span class="pill" id="vTotal"></span></label>
+      <input id="vStart" type="range" min="0" max="0" step="0.1" value="0">
+      <label class="lab" for="vDur">Duração do trecho: <b id="vDurLbl">0,0s</b> <span class="pill">máx. 15s</span></label>
+      <input id="vDur" type="range" min="0.5" max="15" step="0.1" value="5">
+    </div>
     <p class="hint" id="imgHint">Arraste a imagem para posicionar. Use o zoom para aproximar. Também dá para fazer só com texto.</p>
 
     <label class="lab" for="zoom">Zoom</label>
@@ -118,14 +124,19 @@
     <div id="audioInfo">Sem áudio. Pode pular esta parte, ou gravar sua voz / escolher um áudio do celular.</div>
 
     <div id="trimBox" class="hidden">
+      <div id="aSliders">
       <label class="lab" for="aStart">Começar em: <b id="aStartLbl">0,0s</b></label>
       <input id="aStart" type="range" min="0" max="0" step="0.1" value="0">
       <label class="lab" for="aDur">Duração: <b id="aDurLbl">0,0s</b> <span class="pill">máx. 15s</span></label>
       <input id="aDur" type="range" min="0.5" max="15" step="0.1" value="5">
+      </div>
       <div class="row" style="margin-top:10px">
         <button id="btnPlay">▶️ Ouvir trecho</button>
         <button id="btnNoAudio">🗑️ Tirar áudio</button>
       </div>
+    </div>
+    <div class="row hidden" id="vidAudioRow" style="margin-top:10px">
+      <button id="btnVidAudio">🎬 Usar o áudio original do vídeo</button>
     </div>
   </section>
 
@@ -232,7 +243,8 @@
 
   async function loadImage(file){
     if (!file) return;
-    st.frames = null; st.framesDur = 0; st.isVideo = false;
+    st.frames = null; st.framesDur = 0;
+    if (st.isVideo) { st.isVideo = false; st.vEl = null; $('#vTrim').classList.add('hidden'); if (st.audioFromVideo) $('#btnNoAudio').click(); st.vidBuf = null; $('#vidAudioRow').classList.add('hidden'); }
     if ((file.type || '').startsWith('video/') || /\.(mp4|mov|webm|3gp|m4v|mkv)$/i.test(file.name || '')) return loadVideo(file);
     // GIF / WebP animado: tenta ler todos os quadros
     if (/gif|webp|png/.test(file.type) && 'ImageDecoder' in window) {
@@ -266,55 +278,110 @@
     im.onerror = () => alert('Não consegui abrir essa imagem. Tente outra (JPG, PNG ou GIF).');
     im.src = url;
   }
-  // vídeo: tira os quadros (10 por segundo) e usa o áudio original
+  // vídeo: escolhe o trecho, tira os quadros (10 por segundo) e usa o áudio original
   const VFPS = 10, VMAX = 15;
+  let extractId = 0, extracting = Promise.resolve();
+  function seekTo(v, t){
+    return new Promise(r => {
+      const done = () => { v.removeEventListener('seeked', done); r(); };
+      v.addEventListener('seeked', done); setTimeout(done, 1500);
+      v.currentTime = Math.max(0, Math.min(t, v.duration - 0.05));
+    });
+  }
   async function loadVideo(file){
     const status = $('#imgHint');
-    status.textContent = 'Lendo o vídeo…';
-    const url = URL.createObjectURL(file);
+    status.textContent = 'Abrindo o vídeo…';
     const v = document.createElement('video');
-    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(file);
     try {
       await new Promise((ok, fail) => { v.onloadedmetadata = ok; v.onerror = () => fail(new Error('formato')); v.load(); });
       try { await v.play(); v.pause(); } catch (e) {}
+      await seekTo(v, 0);
     } catch (e) {
       status.textContent = '';
       alert('Não consegui abrir esse vídeo. Tente outro (MP4 do celular funciona melhor).'); return;
     }
+    const D = isFinite(v.duration) ? v.duration : VMAX;
+    st.vEl = v; st.isVideo = true; st.frames = null; st.img = v; st.vTotal = D;
+    st.vStart = 0; st.vDur = Math.min(D, 5);
+    const vs = $('#vStart'), vd = $('#vDur');
+    vs.max = Math.max(0, D - 0.5).toFixed(1); vs.value = 0;
+    vd.max = Math.min(D, VMAX).toFixed(1); vd.value = st.vDur.toFixed(1);
+    $('#vTotal').textContent = 'vídeo de ' + fmt(D);
+    $('#vTrim').classList.remove('hidden');
+    setKind('anim'); setAnim('none'); resetPos(); updVTrim(); startPreviewLoop();
     // áudio original do vídeo
-    let hasAudio = false;
-    try { await setAudio(await file.arrayBuffer(), 'áudio do vídeo', true); hasAudio = !!st.buf; } catch (e) {}
-    if (!hasAudio) $('#btnNoAudio').click();
-    const dur = Math.min(isFinite(v.duration) ? v.duration : VMAX, VMAX);
-    const k = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight));
-    const w = Math.max(1, Math.round(v.videoWidth * k)), h = Math.max(1, Math.round(v.videoHeight * k));
-    const n = Math.max(1, Math.floor(dur * VFPS));
-    const frames = [];
-    for (let i = 0; i < n; i++) {
-      v.currentTime = Math.min(i / VFPS, Math.max(0, v.duration - 0.05));
-      await new Promise(r => { const done = () => { v.removeEventListener('seeked', done); r(); }; v.addEventListener('seeked', done); setTimeout(done, 1500); });
-      const c = document.createElement('canvas'); c.width = w; c.height = h;
-      c.getContext('2d').drawImage(v, 0, 0, w, h);
-      frames.push({ c, t0: i / VFPS, dur: 1 / VFPS });
-      if (i % 5 === 0) status.textContent = `Lendo o vídeo… ${Math.round(i / n * 100)}%`;
-    }
-    URL.revokeObjectURL(url);
-    st.frames = frames; st.framesDur = n / VFPS; st.isVideo = true; st.img = frames[0].c;
-    setKind('anim'); setAnim('none');
-    resetPos(); startPreviewLoop();
-    status.textContent = `Vídeo carregado (${fmt(st.framesDur)}${hasAudio ? ', com o áudio original' : ', sem áudio'}). Use "Começar em" e "Duração" no passo 2 para escolher o trecho.`;
-    if (dur >= VMAX && v.duration > VMAX) status.textContent += ` Vídeo longo: usei só os primeiros ${VMAX}s.`;
+    status.textContent = 'Lendo o áudio do vídeo…';
+    st.vidBuf = null;
+    try { st.vidBuf = await decodeAudio(await file.arrayBuffer()); } catch (e) {}
+    if (st.vidBuf) useVideoAudio(); else $('#btnNoAudio').click();
+    await extractSegment();
   }
-  // trecho do vídeo em uso (segue o corte do áudio)
+  function useVideoAudio(){
+    st.buf = st.vidBuf; st.audioFromVideo = true;
+    $('#trimBox').classList.remove('hidden'); $('#aSliders').classList.add('hidden');
+    $('#vidAudioRow').classList.add('hidden');
+    $('#audioInfo').innerHTML = '🎬 <b>Áudio original do vídeo</b> — segue o trecho escolhido no passo 1.';
+    updTrim(); updAnimHint();
+  }
+  $('#btnVidAudio').onclick = () => { if (st.vidBuf) useVideoAudio(); };
+
+  function updVTrim(){
+    const D = st.vTotal;
+    st.vStart = Math.min(+$('#vStart').value, Math.max(0, D - 0.5));
+    st.vDur = Math.max(0.5, Math.min(+$('#vDur').value, D - st.vStart, VMAX));
+    $('#vStartLbl').textContent = fmt(st.vStart);
+    $('#vDurLbl').textContent = fmt(st.vDur) + (st.vDur < +$('#vDur').value - 0.05 ? ' (até o fim do vídeo)' : '');
+    updTrim();
+  }
+  let vTimer = 0;
+  $('#vStart').oninput = () => {
+    updVTrim(); extractId++; st.frames = null;
+    seekTo(st.vEl, st.vStart);   // prévia mostra o quadro escolhido
+    clearTimeout(vTimer); vTimer = setTimeout(extractSegment, 600);
+  };
+  $('#vDur').oninput = () => { updVTrim(); clearTimeout(vTimer); vTimer = setTimeout(extractSegment, 600); };
+
+  function extractSegment(){
+    const my = ++extractId;
+    extracting = extracting.then(async () => {
+      if (my !== extractId || !st.isVideo) return;
+      const v = st.vEl, status = $('#imgHint');
+      const k = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight));
+      const w = Math.max(1, Math.round(v.videoWidth * k)), h = Math.max(1, Math.round(v.videoHeight * k));
+      const n = Math.max(1, Math.round(st.vDur * VFPS));
+      const frames = [];
+      st.frames = null;
+      for (let i = 0; i < n; i++) {
+        if (my !== extractId) return;          // usuário mudou o trecho
+        await seekTo(v, st.vStart + i / VFPS);
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(v, 0, 0, w, h);
+        frames.push({ c, t0: i / VFPS, dur: 1 / VFPS });
+        if (i % 5 === 0) status.textContent = `Preparando o trecho… ${Math.round(i / n * 100)}%`;
+      }
+      if (my !== extractId) return;
+      st.frames = frames; st.framesDur = n / VFPS;
+      status.textContent = `Trecho de ${fmt(st.vStart)} a ${fmt(st.vStart + st.vDur)}. Arraste a imagem para escolher a parte da tela; use o zoom para aproximar.`;
+    });
+    return extracting;
+  }
+  // trecho do vídeo em uso
   function vidRange(){
-    const off = st.buf ? st.aStart : 0;
-    const len = st.buf ? st.aDur : st.framesDur;
-    return { off, len: Math.max(0.1, Math.min(len, st.framesDur - off)) };
+    return { off: 0, len: Math.max(0.1, st.framesDur || st.vDur) };
+  }
+  async function decodeAudio(arrBuf){
+    const ac = ctxAudio();
+    return await new Promise((ok, fail) => {
+      const p = ac.decodeAudioData(arrBuf, ok, fail);
+      if (p && p.catch) p.catch(fail);
+    });
   }
 
   function resetPos(){ st.zoom = 1; st.ox = 0; st.oy = 0; $('#zoom').value = 1; }
 
   function imgAt(t){
+    if (st.isVideo && !st.frames) return st.vEl;
     if (!st.frames) return st.img;
     if (st.isVideo) {
       const { off, len } = vidRange();
@@ -331,7 +398,7 @@
   function startPreviewLoop(){
     cancelAnimationFrame(pvLoop);
     const t0 = performance.now();
-    const loop = () => { if (!st.frames) return; renderSticker(pctx, SIZE, (performance.now() - t0) / 1000); pvLoop = requestAnimationFrame(loop); };
+    const loop = () => { if (!st.frames && !st.isVideo) return; renderSticker(pctx, SIZE, (performance.now() - t0) / 1000); pvLoop = requestAnimationFrame(loop); };
     loop();
   }
 
@@ -404,7 +471,7 @@
     clipShape(c, s);
     if (st.bg !== 'transparent') { c.fillStyle = st.bg; c.fillRect(0,0,s,s); }
     if (im) {
-      const k = s / SIZE, iw = im.width, ih = im.height;
+      const k = s / SIZE, iw = im.videoWidth || im.width, ih = im.videoHeight || im.height;
       const base = Math.max(s / iw, s / ih) * st.zoom;
       const w = iw * base, h = ih * base;
       c.imageSmoothingQuality = 'high';
@@ -416,7 +483,7 @@
   }
 
   function draw(){
-    if (st.frames) return; // loop animado cuida da prévia
+    if (st.frames || st.isVideo) return; // loop animado cuida da prévia
     renderSticker(pctx, SIZE, 0);
     if (!st.img && !st.top && !st.bottom) {
       pctx.fillStyle = 'rgba(0,0,0,.45)';
@@ -460,7 +527,8 @@
     e.target.value = '';
   };
   $('#btnNoAudio').onclick = () => {
-    st.buf = null; $('#trimBox').classList.add('hidden');
+    st.buf = null; st.audioFromVideo = false; $('#trimBox').classList.add('hidden');
+    $('#vidAudioRow').classList.toggle('hidden', !st.vidBuf);
     $('#audioInfo').textContent = 'Sem áudio. Pode pular esta parte, ou gravar sua voz / escolher um áudio do celular.';
     $('#btnRec').textContent = '🎙️ Gravar'; updAnimHint();
   };
@@ -496,16 +564,15 @@
 
   async function setAudio(arrBuf, name, quiet){
     try {
-      const ac = ctxAudio();
-      st.buf = await new Promise((ok, fail) => {
-        const p = ac.decodeAudioData(arrBuf, ok, fail);
-        if (p && p.catch) p.catch(fail);
-      });
+      st.buf = await decodeAudio(arrBuf);
     } catch (err) {
       if (!quiet) alert('Não consegui ler esse áudio. Tente outro arquivo (MP3, M4A, OGG...).');
       st.buf = null;
       return;
     }
+    st.audioFromVideo = false;
+    $('#aSliders').classList.remove('hidden');
+    $('#vidAudioRow').classList.toggle('hidden', !st.vidBuf);
     const d = st.buf.duration;
     st.aStart = 0; st.aDur = Math.min(d, MAX_DUR);
     const s = $('#aStart'), du = $('#aDur');
@@ -521,6 +588,11 @@
   function updTrim(){
     if (!st.buf) return;
     const d = st.buf.duration;
+    if (st.audioFromVideo) {
+      st.aStart = Math.min(st.vStart, Math.max(0, d - 0.1));
+      st.aDur = Math.max(0.1, Math.min(st.vDur, d - st.aStart));
+      return;
+    }
     st.aStart = Math.min(+$('#aStart').value, Math.max(0, d - 0.5));
     st.aDur = Math.min(+$('#aDur').value, d - st.aStart, MAX_DUR);
     $('#aStartLbl').textContent = fmt(st.aStart);
@@ -781,6 +853,7 @@
   /* ---------- Gerar ---------- */
   $('#btnGen').onclick = async () => {
     if (!st.img && !st.top && !st.bottom) { alert('Escolha uma imagem (ou escreva um texto) primeiro.'); return; }
+    if (st.isVideo) { $('#status').textContent = 'Preparando o trecho do vídeo…'; await extracting; if (!st.frames) await extractSegment(); }
     const withAudio = !!st.buf;
     const anim = st.kind === 'anim';
     if (withAudio && (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream)) {
