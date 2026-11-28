@@ -58,6 +58,14 @@
   .warn{color:var(--warn)}
   details summary{cursor:pointer;font-weight:600}
   details p, details li{font-size:.9rem;color:var(--muted)}
+  .colors button.transp{background:repeating-conic-gradient(#cfd6d3 0 25%, #fff 0 50%) 0 0/12px 12px !important}
+  .seg.wrap{flex-wrap:wrap}
+  .seg.wrap button{flex:1 1 30%}
+  #results img.outimg{width:160px;height:160px;display:block;margin:0 auto 10px;border-radius:10px;
+    background:repeating-conic-gradient(#cfd6d3 0 25%, #fff 0 50%) 0 0/16px 16px}
+  .previews{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .previews > div{text-align:center;font-size:.8rem;color:var(--muted)}
+  .hidden{display:none !important}
 </style>
 </head>
 <body>
@@ -66,7 +74,7 @@
     <img src="icon.svg" alt="">
     <div>
       <h1>Figurinha Falante</h1>
-      <p>Figurinha com áudio para o WhatsApp</p>
+      <p>Figurinhas paradas, animadas (GIF) e com áudio para o WhatsApp</p>
     </div>
   </header>
 
@@ -74,14 +82,14 @@
   <section class="card">
     <h2><span class="step">1</span> Escolha a imagem</h2>
     <div class="row">
-      <button id="btnGaleria">🖼️ Galeria</button>
+      <button id="btnGaleria">🖼️ Galeria (foto ou GIF)</button>
       <button id="btnCamera">📷 Câmera</button>
     </div>
     <input id="fileImg" type="file" accept="image/*">
     <input id="fileCam" type="file" accept="image/*" capture="environment">
 
     <div class="stage"><canvas id="preview" width="512" height="512"></canvas></div>
-    <p class="hint">Arraste a imagem para posicionar. Use o zoom para aproximar.</p>
+    <p class="hint" id="imgHint">Arraste a imagem para posicionar. Use o zoom para aproximar. Também dá para fazer só com texto.</p>
 
     <label class="lab" for="zoom">Zoom</label>
     <input id="zoom" type="range" min="1" max="4" step="0.01" value="1">
@@ -101,38 +109,53 @@
 
   <!-- 2. Áudio -->
   <section class="card">
-    <h2><span class="step">2</span> Coloque o áudio</h2>
+    <h2><span class="step">2</span> Áudio <span class="pill">opcional</span></h2>
     <div class="row">
       <button id="btnRec">🎙️ Gravar</button>
       <button id="btnAudio">🎵 Escolher arquivo</button>
     </div>
     <input id="fileAudio" type="file" accept="audio/*,video/*">
-    <div id="audioInfo">Nenhum áudio ainda. Grave sua voz ou escolha um áudio/música do celular.</div>
+    <div id="audioInfo">Sem áudio. Pode pular esta parte, ou gravar sua voz / escolher um áudio do celular.</div>
 
-    <div id="trimBox" style="display:none">
+    <div id="trimBox" class="hidden">
       <label class="lab" for="aStart">Começar em: <b id="aStartLbl">0,0s</b></label>
       <input id="aStart" type="range" min="0" max="0" step="0.1" value="0">
       <label class="lab" for="aDur">Duração: <b id="aDurLbl">0,0s</b> <span class="pill">máx. 15s</span></label>
       <input id="aDur" type="range" min="0.5" max="15" step="0.1" value="5">
       <div class="row" style="margin-top:10px">
         <button id="btnPlay">▶️ Ouvir trecho</button>
+        <button id="btnNoAudio">🗑️ Tirar áudio</button>
       </div>
     </div>
   </section>
 
-  <!-- 3. Gerar -->
+  <!-- 3. Tipo -->
   <section class="card">
-    <h2><span class="step">3</span> Gerar</h2>
-    <label class="lab">Fundo do vídeo</label>
-    <div class="colors" id="bgColors"></div>
-    <label class="lab">Animação</label>
-    <div class="seg" id="anim">
-      <button data-v="talk" class="on">Falando</button>
-      <button data-v="shake">Tremendo</button>
-      <button data-v="none">Parada</button>
+    <h2><span class="step">3</span> Tipo de figurinha</h2>
+    <div class="seg" id="kind">
+      <button data-v="static" class="on">🖼️ Parada</button>
+      <button data-v="anim">🎞️ Animada (GIF)</button>
     </div>
+
+    <div id="animBox" class="hidden">
+      <label class="lab">Animação</label>
+      <div class="seg wrap" id="anim">
+        <button data-v="talk" class="on">Falando</button>
+        <button data-v="shake">Tremendo</button>
+        <button data-v="bounce">Pulando</button>
+        <button data-v="pulse">Pulsando</button>
+        <button data-v="spin">Girando</button>
+        <button data-v="none">Só o GIF</button>
+      </div>
+      <p class="hint" id="animHint"></p>
+    </div>
+
+    <label class="lab">Fundo</label>
+    <div class="colors" id="bgColors"></div>
+    <p class="hint">Fundo transparente vale para a figurinha e o GIF. No vídeo com som, vira branco.</p>
+
     <div class="row" style="margin-top:12px">
-      <button id="btnGen" class="pri">✨ Gerar figurinha com áudio</button>
+      <button id="btnGen" class="pri">✨ Gerar</button>
     </div>
     <div id="progress"><div></div></div>
     <p id="status" class="hint"></p>
@@ -141,17 +164,21 @@
   <!-- Resultado -->
   <section class="card" id="results">
     <h2>✅ Pronto! Agora envie</h2>
-    <video id="outVideo" controls playsinline></video>
-    <div class="out">
-      <button id="shareVideo" class="pri">📤 Enviar vídeo com som (figurinha falante)</button>
-      <button id="shareSticker">🏷️ Enviar figurinha</button>
-      <button id="shareAudio">🔊 Enviar só o áudio</button>
-      <button id="shareBoth">📦 Enviar figurinha + áudio juntos</button>
+    <video id="outVideo" class="hidden" controls playsinline></video>
+    <div class="previews">
+      <div id="pvStickerBox"><img id="pvSticker" class="outimg" alt="Figurinha">Figurinha</div>
+      <div id="pvGifBox" class="hidden"><img id="pvGif" class="outimg" alt="GIF">GIF animado</div>
     </div>
-    <div class="note">
-      <b>Como fica no WhatsApp:</b> o WhatsApp não deixa figurinha ter som. Por isso o app gera
-      o <b>vídeo</b> (a figurinha animada falando, com som) e também a <b>figurinha</b> e o
-      <b>áudio</b> separados, para mandar um logo depois do outro.
+    <div class="out" style="margin-top:10px">
+      <button id="shareVideo" class="pri hidden">📤 Enviar vídeo com som (figurinha falante)</button>
+      <button id="shareGif" class="hidden">🎞️ Enviar GIF animado</button>
+      <button id="shareSticker">🏷️ Enviar figurinha</button>
+      <button id="shareAudio" class="hidden">🔊 Enviar só o áudio</button>
+      <button id="shareBoth" class="hidden">📦 Enviar figurinha + áudio juntos</button>
+    </div>
+    <div class="note" id="noteAudio">
+      <b>Sobre o som:</b> o WhatsApp não deixa figurinha ter som. Por isso, com áudio, o app gera o
+      <b>vídeo</b> (a figurinha falando, com som) e também a figurinha e o áudio separados, para mandar um logo depois do outro.
     </div>
   </section>
 
@@ -160,7 +187,8 @@
       <summary>Dúvidas</summary>
       <ul>
         <li><b>O botão "Enviar" baixou o arquivo em vez de abrir o WhatsApp?</b> Seu navegador não permite compartilhar direto. Abra o WhatsApp, toque no clipe 📎 e escolha o arquivo baixado.</li>
-        <li><b>Virar figurinha de verdade:</b> no WhatsApp, abra a imagem enviada → toque nela → "Salvar como figurinha" (ou use a opção "Criar figurinha").</li>
+        <li><b>Virar figurinha de verdade:</b> no WhatsApp, toque na imagem recebida e escolha "Salvar como figurinha" / "Adicionar às figurinhas" (ou use "Criar figurinha").</li>
+        <li><b>GIF:</b> no WhatsApp ele aparece como GIF animado que repete sozinho.</li>
         <li><b>Gravar não funciona?</b> Permita o uso do microfone quando o navegador pedir.</li>
         <li><b>Privacidade:</b> tudo é feito no seu celular. Nenhuma imagem ou áudio é enviado para servidor.</li>
         <li><b>Dica:</b> no menu do navegador, use "Adicionar à tela inicial" para abrir como app.</li>
@@ -174,13 +202,17 @@
   const $ = s => document.querySelector(s);
   const SIZE = 512;
   const MAX_DUR = 15;
+  const GIF_SIZE = 320, GIF_FPS = 12;
 
   const st = {
-    img: null, zoom: 1, ox: 0, oy: 0, shape: 'square',
+    img: null,            // imagem parada
+    frames: null,         // GIF de entrada: [{c: canvas, t0, dur}]
+    framesDur: 0,
+    zoom: 1, ox: 0, oy: 0, shape: 'square',
     top: '', bottom: '',
     buf: null, aStart: 0, aDur: 5,
-    bg: '#ffffff', anim: 'talk',
-    out: { video: null, sticker: null, audio: null }
+    bg: 'transparent', kind: 'static', anim: 'talk',
+    out: {}
   };
 
   let actx = null;
@@ -197,26 +229,80 @@
   $('#fileImg').onchange = e => loadImage(e.target.files[0]);
   $('#fileCam').onchange = e => loadImage(e.target.files[0]);
 
-  function loadImage(file){
+  async function loadImage(file){
     if (!file) return;
+    st.frames = null; st.framesDur = 0;
+    // GIF / WebP animado: tenta ler todos os quadros
+    if (/gif|webp|png/.test(file.type) && 'ImageDecoder' in window) {
+      try {
+        const dec = new ImageDecoder({ data: file.stream(), type: file.type });
+        await dec.tracks.ready;
+        const tr = dec.tracks.selectedTrack;
+        if (tr && tr.animated && tr.frameCount > 1) {
+          const n = Math.min(tr.frameCount, 80);
+          const frames = []; let t = 0;
+          for (let i = 0; i < n && t < 6; i++) {
+            const { image } = await dec.decode({ frameIndex: i });
+            const c = document.createElement('canvas');
+            c.width = image.displayWidth; c.height = image.displayHeight;
+            c.getContext('2d').drawImage(image, 0, 0);
+            const dur = Math.max(0.02, (image.duration || 100000) / 1e6);
+            image.close();
+            frames.push({ c, t0: t, dur }); t += dur;
+          }
+          st.frames = frames; st.framesDur = t; st.img = frames[0].c;
+          setKind('anim'); setAnim('none');
+          resetPos(); startPreviewLoop();
+          $('#imgHint').textContent = `GIF animado carregado (${frames.length} quadros, ${fmt(t)}).`;
+          return;
+        }
+      } catch (e) { console.warn('ImageDecoder', e); }
+    }
     const url = URL.createObjectURL(file);
     const im = new Image();
-    im.onload = () => { st.img = im; st.zoom = 1; st.ox = 0; st.oy = 0; $('#zoom').value = 1; draw(); };
-    im.onerror = () => alert('Não consegui abrir essa imagem. Tente outra (JPG ou PNG).');
+    im.onload = () => { st.img = im; resetPos(); draw(); $('#imgHint').textContent = 'Arraste a imagem para posicionar. Use o zoom para aproximar.'; };
+    im.onerror = () => alert('Não consegui abrir essa imagem. Tente outra (JPG, PNG ou GIF).');
     im.src = url;
+  }
+  function resetPos(){ st.zoom = 1; st.ox = 0; st.oy = 0; $('#zoom').value = 1; }
+
+  function imgAt(t){
+    if (!st.frames) return st.img;
+    const tt = t % st.framesDur;
+    for (const f of st.frames) if (tt < f.t0 + f.dur) return f.c;
+    return st.frames[st.frames.length - 1].c;
+  }
+
+  // prévia animada quando a imagem é GIF
+  let pvLoop = 0;
+  function startPreviewLoop(){
+    cancelAnimationFrame(pvLoop);
+    const t0 = performance.now();
+    const loop = () => { if (!st.frames) return; renderSticker(pctx, SIZE, (performance.now() - t0) / 1000); pvLoop = requestAnimationFrame(loop); };
+    loop();
   }
 
   $('#zoom').oninput = e => { st.zoom = +e.target.value; draw(); };
   $('#txtTop').oninput = e => { st.top = e.target.value; draw(); };
   $('#txtBottom').oninput = e => { st.bottom = e.target.value; draw(); };
-  seg('#shape', v => { st.shape = v; draw(); });
-  seg('#anim', v => { st.anim = v; });
+  const setShape = seg('#shape', v => { st.shape = v; draw(); });
+  const setKind = seg('#kind', v => { st.kind = v; $('#animBox').classList.toggle('hidden', v !== 'anim'); updAnimHint(); });
+  const setAnim = seg('#anim', v => { st.anim = v; updAnimHint(); });
+
+  function updAnimHint(){
+    const h = $('#animHint');
+    if (st.anim === 'talk' && !st.buf) h.textContent = 'Sem áudio, o "Falando" mexe num ritmo automático. Com áudio, mexe no ritmo da voz.';
+    else if (st.anim === 'none' && !st.frames) h.textContent = '"Só o GIF" deixa a imagem parada (use quando escolher um GIF animado).';
+    else h.textContent = '';
+  }
 
   function seg(sel, fn){
-    document.querySelectorAll(sel + ' button').forEach(b => b.onclick = () => {
-      document.querySelectorAll(sel + ' button').forEach(x => x.classList.remove('on'));
-      b.classList.add('on'); fn(b.dataset.v);
-    });
+    const set = v => {
+      document.querySelectorAll(sel + ' button').forEach(x => x.classList.toggle('on', x.dataset.v === v));
+      fn(v);
+    };
+    document.querySelectorAll(sel + ' button').forEach(b => b.onclick = () => set(b.dataset.v));
+    return set;
   }
 
   // arrastar
@@ -243,10 +329,9 @@
     if (!text) return;
     text = text.toUpperCase();
     let fs = s * 0.15;
-    c.font = `900 ${fs}px Impact, "Arial Black", "Helvetica Neue", sans-serif`;
-    while (c.measureText(text).width > s * 0.92 && fs > 14) {
-      fs -= 2; c.font = `900 ${fs}px Impact, "Arial Black", "Helvetica Neue", sans-serif`;
-    }
+    const font = f => `900 ${f}px Impact, "Arial Black", "Helvetica Neue", sans-serif`;
+    c.font = font(fs);
+    while (c.measureText(text).width > s * 0.92 && fs > 10) { fs -= 2; c.font = font(fs); }
     c.textAlign = 'center';
     c.textBaseline = atTop ? 'top' : 'bottom';
     const y = atTop ? s*0.04 : s*0.96;
@@ -258,15 +343,17 @@
     c.fillText(text, s/2, y);
   }
 
-  // desenha a figurinha (fundo transparente) num canvas s x s
-  function renderSticker(c, s){
+  // figurinha (fundo transparente) num canvas s x s, no instante t
+  function renderSticker(c, s, t = 0){
     c.clearRect(0,0,s,s);
+    const im = imgAt(t);
     c.save();
     clipShape(c, s);
-    if (st.img) {
-      const im = st.img, k = s / SIZE;
-      const base = Math.max(s / im.width, s / im.height) * st.zoom;
-      const w = im.width * base, h = im.height * base;
+    if (st.bg !== 'transparent') { c.fillStyle = st.bg; c.fillRect(0,0,s,s); }
+    if (im) {
+      const k = s / SIZE, iw = im.width, ih = im.height;
+      const base = Math.max(s / iw, s / ih) * st.zoom;
+      const w = iw * base, h = ih * base;
       c.imageSmoothingQuality = 'high';
       c.drawImage(im, (s - w)/2 + st.ox*k, (s - h)/2 + st.oy*k, w, h);
     }
@@ -276,7 +363,8 @@
   }
 
   function draw(){
-    renderSticker(pctx, SIZE);
+    if (st.frames) return; // loop animado cuida da prévia
+    renderSticker(pctx, SIZE, 0);
     if (!st.img && !st.top && !st.bottom) {
       pctx.fillStyle = 'rgba(0,0,0,.45)';
       pctx.font = '600 28px system-ui, sans-serif';
@@ -286,11 +374,42 @@
   }
   draw();
 
+  // quadro animado: fundo + figurinha transformada
+  const tmp = document.createElement('canvas'); tmp.width = tmp.height = SIZE;
+  const tctx = tmp.getContext('2d');
+  function renderFrame(c, s, t, level, bg){
+    c.clearRect(0,0,s,s);
+    if (bg && bg !== 'transparent') { c.fillStyle = bg; c.fillRect(0,0,s,s); }
+    const saveBg = st.bg; if (bg) st.bg = 'transparent';
+    renderSticker(tctx, SIZE, t);
+    st.bg = saveBg;
+    const a = st.kind === 'anim' ? st.anim : 'none';
+    let sc = a === 'none' ? 1 : 0.86, rot = 0, dx = 0, dy = 0;
+    if (a === 'talk')   { sc += level * 0.12; rot = Math.sin(t*6) * 0.05 * level; dy = -level * 0.03; }
+    if (a === 'shake')  { sc += level * 0.04; rot = Math.sin(t*47) * 0.07 * (0.4 + level); dx = Math.sin(t*61) * 0.02 * (0.4 + level); dy = Math.cos(t*53) * 0.02 * (0.4 + level); }
+    if (a === 'bounce') { const b = Math.abs(Math.sin(t * Math.PI * 1.5)); dy = -b * 0.1 + 0.03; sc += (1 - b) * 0.03; }
+    if (a === 'pulse')  { sc += 0.07 * (0.5 + 0.5 * Math.sin(t * Math.PI * 2)) + level * 0.05; }
+    if (a === 'spin')   { rot = t * Math.PI; sc = 0.72; }
+    c.save();
+    c.translate(s/2 + dx*s, s/2 + dy*s);
+    c.rotate(rot); c.scale(sc * s/SIZE, sc * s/SIZE);
+    c.drawImage(tmp, -SIZE/2, -SIZE/2);
+    c.restore();
+  }
+  // nível de "fala" automático quando não há áudio
+  const fakeLevel = t => Math.max(0, Math.sin(t * 9) * 0.5 + Math.sin(t * 23) * 0.3 + 0.2);
+
   /* ---------- Áudio ---------- */
   $('#btnAudio').onclick = () => $('#fileAudio').click();
   $('#fileAudio').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     await setAudio(await f.arrayBuffer(), f.name);
+    e.target.value = '';
+  };
+  $('#btnNoAudio').onclick = () => {
+    st.buf = null; $('#trimBox').classList.add('hidden');
+    $('#audioInfo').textContent = 'Sem áudio. Pode pular esta parte, ou gravar sua voz / escolher um áudio do celular.';
+    $('#btnRec').textContent = '🎙️ Gravar'; updAnimHint();
   };
 
   let rec = null, recChunks = [], recTimer = null;
@@ -317,7 +436,7 @@
     const tick = () => {
       const s = (Date.now() - t0) / 1000;
       b.textContent = `⏹️ Parar (${s.toFixed(0)}s)`;
-      if (s >= MAX_DUR) rec.stop();
+      if (s >= MAX_DUR && rec.state === 'recording') rec.stop();
     };
     tick(); recTimer = setInterval(tick, 250);
   };
@@ -338,9 +457,9 @@
     const s = $('#aStart'), du = $('#aDur');
     s.max = Math.max(0, d - 0.5).toFixed(1); s.value = 0;
     du.max = Math.min(d, MAX_DUR).toFixed(1); du.value = st.aDur.toFixed(1);
-    $('#trimBox').style.display = '';
+    $('#trimBox').classList.remove('hidden');
     $('#audioInfo').innerHTML = `🎧 <b>${escapeHtml(name)}</b> — ${fmt(d)} no total`;
-    updTrim();
+    updTrim(); updAnimHint();
   }
   function escapeHtml(s){ return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
   const fmt = n => n.toFixed(1).replace('.', ',') + 's';
@@ -367,16 +486,18 @@
   };
 
   /* ---------- Cor de fundo ---------- */
-  const COLORS = ['#ffffff','#000000','#25d366','#fde047','#f472b6','#60a5fa','#a78bfa','#fb923c'];
+  const COLORS = ['transparent','#ffffff','#000000','#25d366','#fde047','#f472b6','#60a5fa','#a78bfa','#fb923c'];
   COLORS.forEach((c,i) => {
     const b = document.createElement('button');
-    b.style.background = c; b.title = c; b.setAttribute('aria-label', 'Fundo ' + c);
+    if (c === 'transparent') b.classList.add('transp'); else b.style.background = c;
+    b.title = c === 'transparent' ? 'Transparente' : c;
+    b.setAttribute('aria-label', 'Fundo ' + b.title);
     if (i === 0) b.classList.add('on');
-    b.onclick = () => { document.querySelectorAll('#bgColors button').forEach(x => x.classList.remove('on')); b.classList.add('on'); st.bg = c; };
+    b.onclick = () => { document.querySelectorAll('#bgColors button').forEach(x => x.classList.remove('on')); b.classList.add('on'); st.bg = c; draw(); };
     $('#bgColors').appendChild(b);
   });
 
-  /* ---------- Gerar ---------- */
+  /* ---------- Saídas ---------- */
   function pickMime(list){
     if (!window.MediaRecorder) return null;
     for (const m of list) if (MediaRecorder.isTypeSupported(m)) return m;
@@ -385,12 +506,12 @@
 
   async function makeSticker(){
     const c = document.createElement('canvas'); c.width = c.height = SIZE;
-    renderSticker(c.getContext('2d'), SIZE);
+    renderSticker(c.getContext('2d'), SIZE, 0);
     // WhatsApp: 512x512, WebP, até 100 KB
     for (const q of [0.92, 0.8, 0.65, 0.5, 0.35]) {
       const b = await new Promise(r => c.toBlob(r, 'image/webp', q));
       if (b && b.type === 'image/webp') { if (b.size <= 100*1024 || q === 0.35) return new File([b], 'figurinha.webp', { type: 'image/webp' }); }
-      else break; // navegador não gera WebP (ex.: iPhone)
+      else break; // navegador não gera WebP (ex.: iPhone) -> PNG
     }
     const png = await new Promise(r => c.toBlob(r, 'image/png'));
     return new File([png], 'figurinha.png', { type: 'image/png' });
@@ -414,96 +535,227 @@
     return new File([data], 'audio.wav', { type: 'audio/wav' });
   }
 
+  /* ---- GIF ---- */
+  // nível do áudio ao longo do tempo (para "Falando" no GIF)
+  function levelsFromAudio(fps, n){
+    const out = new Float32Array(n);
+    if (!st.buf) return null;
+    const d = st.buf.getChannelData(0), sr = st.buf.sampleRate;
+    for (let i = 0; i < n; i++) {
+      const a = Math.floor((st.aStart + i / fps) * sr), b = Math.min(d.length, a + Math.floor(sr / fps));
+      let sum = 0, k = 0; for (let j = a; j < b; j += 4) { sum += d[j]*d[j]; k++; }
+      out[i] = Math.min(1, Math.sqrt(sum / Math.max(1,k)) * 4);
+    }
+    return out;
+  }
+
+  async function makeGif(onProg){
+    const s = GIF_SIZE, fps = GIF_FPS;
+    let dur;
+    if (st.frames) dur = Math.min(st.framesDur, 6);
+    else if (st.anim === 'talk' && st.buf) dur = Math.min(st.aDur, 6);
+    else if (st.anim === 'spin') dur = 2;
+    else if (st.anim === 'bounce') dur = 4/3;
+    else dur = 2;
+    const n = Math.max(2, Math.round(dur * fps));
+    const lv = (st.anim === 'talk') ? (levelsFromAudio(fps, n)) : null;
+    const c = document.createElement('canvas'); c.width = c.height = s;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    const frames = [];
+    let smooth = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / fps;
+      const raw = lv ? lv[i] : fakeLevel(t);
+      smooth = smooth * 0.5 + raw * 0.5;
+      renderFrame(x, s, t, st.anim === 'talk' ? smooth : 0, null);
+      frames.push(x.getImageData(0, 0, s, s).data);
+      if (i % 4 === 0) { onProg(i / n * 0.6); await new Promise(r => setTimeout(r)); }
+    }
+    const bytes = await GIF.encode(frames, s, s, Math.round(100 / fps), p => onProg(0.6 + p * 0.4));
+    return new File([bytes], 'figurinha-animada.gif', { type: 'image/gif' });
+  }
+
+  const GIF = {
+    // paleta por "median cut" sobre todas as cores dos quadros
+    palette(frames){
+      const hist = new Uint32Array(32768);
+      for (const d of frames) for (let i = 0; i < d.length; i += 8) {
+        if (d[i+3] < 128) continue;
+        hist[((d[i]>>3)<<10)|((d[i+1]>>3)<<5)|(d[i+2]>>3)]++;
+      }
+      let cols = [];
+      for (let k = 0; k < 32768; k++) if (hist[k]) cols.push([(k>>10)<<3|4, ((k>>5)&31)<<3|4, (k&31)<<3|4, hist[k]]);
+      if (!cols.length) cols.push([0,0,0,1]);
+      let boxes = [cols];
+      while (boxes.length < 255) {
+        let bi = -1, best = 0, ch = 0;
+        boxes.forEach((b, i) => {
+          if (b.length < 2) return;
+          for (let c = 0; c < 3; c++) {
+            let mn = 255, mx = 0; for (const p of b) { if (p[c] < mn) mn = p[c]; if (p[c] > mx) mx = p[c]; }
+            const score = (mx - mn) * Math.log(b.length + 1);
+            if (score > best) { best = score; bi = i; ch = c; }
+          }
+        });
+        if (bi < 0) break;
+        const b = boxes[bi].sort((p, q) => p[ch] - q[ch]);
+        let total = 0; for (const p of b) total += p[3];
+        let acc = 0, cut = 1;
+        for (let i = 0; i < b.length - 1; i++) { acc += b[i][3]; if (acc >= total / 2) { cut = i + 1; break; } }
+        boxes.splice(bi, 1, b.slice(0, cut), b.slice(cut));
+      }
+      return boxes.map(b => { let r=0,g=0,bl=0,w=0; for (const p of b){ r+=p[0]*p[3]; g+=p[1]*p[3]; bl+=p[2]*p[3]; w+=p[3]; } return [Math.round(r/w), Math.round(g/w), Math.round(bl/w)]; });
+    },
+    async encode(frames, w, h, delayCs, onProg){
+      const pal = this.palette(frames);
+      const TR = 255;
+      const cache = new Int16Array(32768).fill(-1);
+      const near = k => {
+        if (cache[k] >= 0) return cache[k];
+        const r = (k>>10)<<3|4, g = ((k>>5)&31)<<3|4, b = (k&31)<<3|4;
+        let bi = 0, bd = 1e9;
+        for (let i = 0; i < pal.length; i++) { const p = pal[i]; const dd = (p[0]-r)**2*2 + (p[1]-g)**2*4 + (p[2]-b)**2*3; if (dd < bd) { bd = dd; bi = i; } }
+        return cache[k] = bi;
+      };
+      const out = [];
+      const u8 = (...a) => out.push(...a);
+      const u16 = v => out.push(v & 255, v >> 8);
+      const str = s => { for (const c of s) out.push(c.charCodeAt(0)); };
+      str('GIF89a'); u16(w); u16(h); u8(0xF7, 0, 0);
+      for (let i = 0; i < 256; i++) { const p = pal[i] || [0,0,0]; u8(p[0], p[1], p[2]); }
+      u8(0x21, 0xFF, 11); str('NETSCAPE2.0'); u8(3, 1); u16(0); u8(0);
+      const idx = new Uint8Array(w * h);
+      for (let f = 0; f < frames.length; f++) {
+        const d = frames[f];
+        for (let i = 0, j = 0; i < idx.length; i++, j += 4) {
+          idx[i] = d[j+3] < 128 ? TR : near(((d[j]>>3)<<10)|((d[j+1]>>3)<<5)|(d[j+2]>>3));
+        }
+        u8(0x21, 0xF9, 4, (2 << 2) | 1); u16(delayCs); u8(TR, 0);
+        u8(0x2C); u16(0); u16(0); u16(w); u16(h); u8(0);
+        u8(8);
+        const data = this.lzw(idx);
+        for (let i = 0; i < data.length; i += 255) {
+          const n = Math.min(255, data.length - i);
+          out.push(n); for (let k = 0; k < n; k++) out.push(data[i + k]);
+        }
+        u8(0);
+        onProg((f + 1) / frames.length);
+        await new Promise(r => setTimeout(r));
+      }
+      u8(0x3B);
+      return new Uint8Array(out);
+    },
+    lzw(idx){
+      const out = []; let cur = 0, bits = 0, size = 9, next = 258;
+      const emit = c => { cur |= c << bits; bits += size; while (bits >= 8) { out.push(cur & 255); cur >>>= 8; bits -= 8; } };
+      let dict = new Map();
+      emit(256);
+      let prefix = idx[0];
+      for (let i = 1; i < idx.length; i++) {
+        const k = idx[i], key = (prefix << 8) | k;
+        const v = dict.get(key);
+        if (v !== undefined) { prefix = v; continue; }
+        emit(prefix);
+        if (next === 4096) { emit(256); dict = new Map(); next = 258; size = 9; }
+        else { if (next >= (1 << size)) size++; dict.set(key, next++); }
+        prefix = k;
+      }
+      emit(prefix); emit(257);
+      if (bits > 0) out.push(cur & 255);
+      return out;
+    }
+  };
+
+  /* ---- Vídeo com som ---- */
   function extOf(mime){ return mime.includes('mp4') ? (mime.startsWith('audio') ? 'm4a' : 'mp4') : mime.includes('ogg') ? 'ogg' : 'webm'; }
 
+  async function makeVideo(onProg){
+    const ac = ctxAudio(); await ac.resume();
+    const vc = document.createElement('canvas'); vc.width = vc.height = SIZE;
+    const v = vc.getContext('2d');
+    const dest = ac.createMediaStreamDestination();
+    const an = ac.createAnalyser(); an.fftSize = 1024;
+    const src = ac.createBufferSource(); src.buffer = st.buf;
+    src.connect(an); an.connect(dest);
+
+    const vMime = pickMime(['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp8,opus','video/webm']);
+    const aMime = pickMime(['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/ogg;codecs=opus']);
+
+    const vStream = vc.captureStream(30);
+    const mixed = new MediaStream([...vStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+    const vRec = new MediaRecorder(mixed, vMime ? { mimeType: vMime, videoBitsPerSecond: 2_500_000 } : undefined);
+    const aRec = aMime ? new MediaRecorder(dest.stream, { mimeType: aMime }) : null;
+    const vChunks = [], aChunks = [];
+    vRec.ondataavailable = e => e.data.size && vChunks.push(e.data);
+    if (aRec) aRec.ondataavailable = e => e.data.size && aChunks.push(e.data);
+    const vDone = new Promise(r => vRec.onstop = r);
+    const aDone = aRec ? new Promise(r => aRec.onstop = r) : Promise.resolve();
+
+    const vbg = st.bg === 'transparent' ? '#ffffff' : st.bg;
+    const td = new Uint8Array(an.fftSize);
+    let level = 0, raf = 0, t0 = performance.now();
+    const frame = () => {
+      an.getByteTimeDomainData(td);
+      let sum = 0; for (let i=0;i<td.length;i++){ const x = (td[i]-128)/128; sum += x*x; }
+      level = level * 0.6 + Math.min(1, Math.sqrt(sum / td.length) * 4) * 0.4;
+      const t = (performance.now() - t0) / 1000;
+      renderFrame(v, SIZE, t, level, vbg);
+      onProg(Math.min(1, t / st.aDur));
+      raf = requestAnimationFrame(frame);
+    };
+    frame();
+    vRec.start(250); if (aRec) aRec.start(250);
+    await new Promise(r => setTimeout(r, 120));
+    t0 = performance.now();
+    src.start(0, st.aStart, st.aDur);
+    await new Promise(r => src.onended = r);
+    await new Promise(r => setTimeout(r, 200));
+    cancelAnimationFrame(raf);
+    vRec.stop(); if (aRec) aRec.stop();
+    await Promise.all([vDone, aDone]);
+    vStream.getTracks().forEach(t => t.stop());
+
+    const vType = (vRec.mimeType || vMime || 'video/webm').split(';')[0];
+    const video = new File([new Blob(vChunks, { type: vType })], 'figurinha-falante.' + extOf(vType), { type: vType });
+    const audio = aRec && aChunks.length
+      ? new File([new Blob(aChunks, { type: aMime.split(';')[0] })], 'audio.' + extOf(aMime), { type: aMime.split(';')[0] })
+      : encodeWav(st.buf, st.aStart, st.aDur);
+    return { video, audio };
+  }
+
+  /* ---------- Gerar ---------- */
   $('#btnGen').onclick = async () => {
     if (!st.img && !st.top && !st.bottom) { alert('Escolha uma imagem (ou escreva um texto) primeiro.'); return; }
-    if (!st.buf) { alert('Grave ou escolha um áudio primeiro.'); return; }
-    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
-      alert('Este navegador não consegue gerar vídeo. Use o Chrome (Android) ou o Safari atualizado (iPhone).'); return;
+    const withAudio = !!st.buf;
+    const anim = st.kind === 'anim';
+    if (withAudio && (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream)) {
+      alert('Este navegador não consegue gerar vídeo com som. Use o Chrome (Android) ou o Safari atualizado (iPhone). Vou gerar sem o vídeo.');
     }
+    const canVideo = withAudio && window.MediaRecorder && HTMLCanvasElement.prototype.captureStream;
     const btn = $('#btnGen'); btn.disabled = true;
     const bar = $('#progress'), fill = bar.firstElementChild, status = $('#status');
     bar.style.display = 'block'; fill.style.width = '0%';
-    status.textContent = 'Gerando… deixe esta tela aberta (leva o tempo do áudio).';
+    // etapas e peso de cada uma na barra
+    const steps = [];
+    if (anim) steps.push(['gif', 1]);
+    if (canVideo) steps.push(['video', 1]);
+    let base = 0; const total = steps.reduce((a, s) => a + s[1], 0) || 1;
+    const prog = w => p => fill.style.width = Math.round((base + p * w) / total * 100) + '%';
     try {
       updTrim();
-      const ac = ctxAudio();
-      await ac.resume();
-
-      // figurinha (imagem parada que vai no vídeo)
-      const stk = document.createElement('canvas'); stk.width = stk.height = SIZE;
-      renderSticker(stk.getContext('2d'), SIZE);
-
-      const vc = document.createElement('canvas'); vc.width = vc.height = SIZE;
-      const v = vc.getContext('2d');
-      const dest = ac.createMediaStreamDestination();
-      const an = ac.createAnalyser(); an.fftSize = 1024;
-      const src = ac.createBufferSource(); src.buffer = st.buf;
-      src.connect(an); an.connect(dest);
-
-      const vMime = pickMime(['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp8,opus','video/webm']);
-      const aMime = pickMime(['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/ogg;codecs=opus']);
-
-      const vStream = vc.captureStream(30);
-      const mixed = new MediaStream([...vStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
-      const vRec = new MediaRecorder(mixed, vMime ? { mimeType: vMime, videoBitsPerSecond: 2_500_000 } : undefined);
-      const aRec = aMime ? new MediaRecorder(dest.stream, { mimeType: aMime }) : null;
-      const vChunks = [], aChunks = [];
-      vRec.ondataavailable = e => e.data.size && vChunks.push(e.data);
-      if (aRec) aRec.ondataavailable = e => e.data.size && aChunks.push(e.data);
-      const vDone = new Promise(r => vRec.onstop = r);
-      const aDone = aRec ? new Promise(r => aRec.onstop = r) : Promise.resolve();
-
-      const td = new Uint8Array(an.fftSize);
-      let level = 0, raf = 0, t0 = 0;
-      const frame = () => {
-        an.getByteTimeDomainData(td);
-        let sum = 0; for (let i=0;i<td.length;i++){ const x = (td[i]-128)/128; sum += x*x; }
-        const rms = Math.sqrt(sum / td.length);
-        level = level * 0.6 + Math.min(1, rms * 4) * 0.4;
-        const t = (performance.now() - t0) / 1000;
-        v.fillStyle = st.bg; v.fillRect(0,0,SIZE,SIZE);
-        v.save();
-        v.translate(SIZE/2, SIZE*0.55);
-        let sc = 0.86, rot = 0, dy = 0;
-        if (st.anim === 'talk') { sc += level * 0.12; rot = Math.sin(t*6) * 0.04 * level; dy = -level * 14; }
-        else if (st.anim === 'shake') { sc += level * 0.05; rot = (Math.random()-0.5) * 0.12 * (0.3 + level); dy = (Math.random()-0.5) * 10 * level; }
-        v.rotate(rot); v.scale(sc, sc);
-        v.drawImage(stk, -SIZE/2, -SIZE*0.55 + dy);
-        v.restore();
-        fill.style.width = Math.min(100, t / st.aDur * 100) + '%';
-        raf = requestAnimationFrame(frame);
-      };
-
-      t0 = performance.now(); frame();           // 1º quadro antes de gravar
-      vRec.start(250); if (aRec) aRec.start(250);
-      await new Promise(r => setTimeout(r, 120));
-      t0 = performance.now();
-      src.start(0, st.aStart, st.aDur);
-      await new Promise(r => src.onended = r);
-      await new Promise(r => setTimeout(r, 200));
-      cancelAnimationFrame(raf);
-      vRec.stop(); if (aRec) aRec.stop();
-      await Promise.all([vDone, aDone]);
-      vStream.getTracks().forEach(t => t.stop());
-
-      const vType = vRec.mimeType || vMime || 'video/webm';
-      const vBlob = new Blob(vChunks, { type: vType.split(';')[0] });
-      st.out.video = new File([vBlob], 'figurinha-falante.' + extOf(vType), { type: vBlob.type });
-      st.out.audio = aRec && aChunks.length
-        ? new File([new Blob(aChunks, { type: aMime.split(';')[0] })], 'audio.' + extOf(aMime), { type: aMime.split(';')[0] })
-        : encodeWav(st.buf, st.aStart, st.aDur);
-      st.out.sticker = await makeSticker();
-
-      const ov = $('#outVideo');
-      if (ov.src) URL.revokeObjectURL(ov.src);
-      ov.src = URL.createObjectURL(st.out.video);
-      $('#results').style.display = 'block';
+      const out = { sticker: null, gif: null, video: null, audio: null };
+      for (const [name, w] of steps) {
+        if (name === 'gif') { status.textContent = 'Montando o GIF animado…'; out.gif = await makeGif(prog(w)); }
+        if (name === 'video') { status.textContent = 'Gravando o vídeo com som… deixe esta tela aberta (leva o tempo do áudio).'; Object.assign(out, await makeVideo(prog(w))); }
+        base += w;
+      }
+      if (withAudio && !out.audio) out.audio = encodeWav(st.buf, st.aStart, st.aDur);
+      out.sticker = await makeSticker();
+      st.out = out;
+      showResults(out);
       fill.style.width = '100%';
       status.textContent = '';
-      if (!vType.includes('mp4')) status.innerHTML = '<span class="warn">Seu navegador gerou o vídeo em WebM. Se o WhatsApp não aceitar, atualize o Chrome.</span>';
-      $('#results').scrollIntoView({ behavior: 'smooth' });
+      if (out.video && !out.video.type.includes('mp4')) status.innerHTML = '<span class="warn">Seu navegador gerou o vídeo em WebM. Se o WhatsApp não aceitar, atualize o Chrome.</span>';
     } catch (err) {
       console.error(err);
       alert('Deu erro ao gerar: ' + (err && err.message || err));
@@ -514,14 +766,33 @@
     }
   };
 
+  const urls = [];
+  function showResults(o){
+    urls.splice(0).forEach(u => URL.revokeObjectURL(u));
+    const u = f => { const x = URL.createObjectURL(f); urls.push(x); return x; };
+    const show = (sel, on) => $(sel).classList.toggle('hidden', !on);
+    show('#outVideo', !!o.video); if (o.video) $('#outVideo').src = u(o.video);
+    $('#pvSticker').src = u(o.sticker);
+    show('#pvGifBox', !!o.gif); if (o.gif) $('#pvGif').src = u(o.gif);
+    show('#shareVideo', !!o.video);
+    show('#shareGif', !!o.gif);
+    show('#shareAudio', !!o.audio);
+    show('#shareBoth', !!o.audio);
+    show('#noteAudio', !!o.audio);
+    $('#shareSticker').classList.toggle('pri', !o.video && !o.gif);
+    $('#shareGif').classList.toggle('pri', !o.video && !!o.gif);
+    $('#results').style.display = 'block';
+    $('#results').scrollIntoView({ behavior: 'smooth' });
+  }
+
   /* ---------- Enviar ---------- */
-  async function shareFiles(files, text){
+  async function shareFiles(files){
     files = files.filter(Boolean);
+    if (!files.length) return;
     if (navigator.canShare && navigator.canShare({ files })) {
       try { await navigator.share({ files }); return; }
       catch (err) { if (err.name === 'AbortError') return; }
     }
-    // sem compartilhamento: baixa os arquivos
     for (const f of files) {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(f); a.download = f.name;
@@ -531,12 +802,14 @@
     alert('Arquivo baixado! Agora abra o WhatsApp, toque no clipe 📎 e escolha o arquivo.');
   }
   $('#shareVideo').onclick = () => shareFiles([st.out.video]);
+  $('#shareGif').onclick = () => shareFiles([st.out.gif]);
   $('#shareSticker').onclick = () => shareFiles([st.out.sticker]);
   $('#shareAudio').onclick = () => shareFiles([st.out.audio]);
   $('#shareBoth').onclick = () => shareFiles([st.out.sticker, st.out.audio]);
 
+  updAnimHint();
   // para testes automáticos
-  window.__ff = { st, setAudio, draw, loadImage };
+  window.__ff = { st, setAudio, draw, loadImage, setKind, setAnim, GIF };
 })();
 </script>
 </body>

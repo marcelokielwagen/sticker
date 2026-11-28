@@ -1,18 +1,20 @@
 # Figurinha Falante 🗣️
 
-Crie **figurinhas com áudio** para o WhatsApp direto do celular.
+Crie figurinhas para o WhatsApp direto do celular: **paradas ou animadas (GIF), com ou sem áudio**. Aceita foto ou GIF animado como imagem.
 
 👉 **Abrir o app:** https://marcelokielwagen.github.io/figurinha-falante/
 
 ## Como usar
 1. Escolha uma foto (galeria ou câmera), ajuste o zoom e escreva um texto se quiser.
-2. Grave sua voz ou escolha um áudio/música (até 15 segundos).
-3. Toque em **Gerar** e depois em **Enviar** → escolha o WhatsApp.
+2. (Opcional) Grave sua voz ou escolha um áudio/música (até 15 segundos).
+3. Escolha **Parada** ou **Animada (GIF)** e o tipo de animação (falando, tremendo, pulando, pulsando, girando).
+4. Toque em **Gerar** e depois em **Enviar** → escolha o WhatsApp.
 
 O app gera:
-- **Vídeo com som** — a figurinha "falando", animada no ritmo do áudio (MP4).
+- **Vídeo com som** (quando houver áudio) — a figurinha "falando", animada no ritmo do áudio (MP4).
 - **Figurinha** — imagem 512×512 em WebP (formato de figurinha do WhatsApp).
-- **Áudio** — o trecho escolhido, para mandar logo depois da figurinha.
+- **GIF animado** — quando escolher "Animada".
+- **Áudio** — o trecho escolhido (quando houver áudio).
 
 > O WhatsApp não permite som dentro de figurinha, por isso o app entrega o vídeo e os arquivos separados.
 
