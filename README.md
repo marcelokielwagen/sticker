@@ -11,9 +11,12 @@ Crie figurinhas para o WhatsApp direto do celular, incluindo a nova **figurinha 
 
 > A função está sendo liberada aos poucos pelo WhatsApp (por enquanto no celular).
 
-## Outras saídas
-- Figurinha parada (WebP 512×512)
-- GIF animado (falando, tremendo, pulando, pulsando, girando)
+## Figurinhas sem som
+- **Figurinha animada de verdade** (WebP animado 512×512, até 500 KB), a partir de vídeo, GIF ou foto com animação (falando, tremendo, pulando, pulsando, girando)
+- Figurinha parada (WebP 512×512, até 100 KB)
+- ✂️ Remover fundo automático (pessoas), feito no próprio aparelho
+- Borda opcional (branca ou preta) e formato quadrado, arredondado, círculo ou livre
+- GIF animado
 - Imagem PNG + áudio (rota "imagem + áudio" de até 10s no WhatsApp)
 
 Tudo roda no próprio celular: nenhuma imagem ou áudio sai do aparelho.

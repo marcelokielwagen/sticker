@@ -100,11 +100,26 @@
     <label class="lab" for="zoom">Zoom</label>
     <input id="zoom" type="range" min="1" max="4" step="0.01" value="1">
 
+    <div class="row" style="margin-top:10px">
+      <button id="btnCut">✂️ Remover fundo</button>
+    </div>
+    <p class="hint" id="cutHint">Recorta pessoas automaticamente (funciona melhor com pessoas bem visíveis).</p>
+
+    <label class="lab">Borda</label>
+    <div class="seg" id="outline">
+      <button data-v="none" class="on">Sem borda</button>
+      <button data-v="#ffffff">Branca</button>
+      <button data-v="#000000">Preta</button>
+    </div>
+    <label class="lab" for="outlineW">Espessura da borda</label>
+    <input id="outlineW" type="range" min="2" max="24" step="1" value="10">
+
     <label class="lab">Formato</label>
     <div class="seg" id="shape">
       <button data-v="square" class="on">Quadrado</button>
       <button data-v="round">Arredondado</button>
       <button data-v="circle">Círculo</button>
+      <button data-v="free">Livre</button>
     </div>
 
     <label class="lab" for="txtTop">Texto de cima</label>
@@ -204,12 +219,14 @@
     </div>
 
     <div class="previews" style="margin-top:12px">
-      <div id="pvStickerBox"><img id="pvSticker" class="outimg" alt="Figurinha">Figurinha</div>
+      <div id="pvAnimBox" class="hidden"><img id="pvAnim" class="outimg" alt="Figurinha animada">Figurinha animada</div>
+      <div id="pvStickerBox"><img id="pvSticker" class="outimg" alt="Figurinha">Figurinha parada</div>
       <div id="pvGifBox" class="hidden"><img id="pvGif" class="outimg" alt="GIF">GIF animado</div>
     </div>
     <div class="out" style="margin-top:10px">
-      <button id="shareGif" class="hidden">🎞️ Enviar GIF animado</button>
-      <button id="shareSticker">🏷️ Enviar figurinha (sem som)</button>
+      <button id="shareAnim" class="hidden pri">🏷️ Enviar figurinha animada</button>
+      <button id="shareSticker">🏷️ Enviar figurinha parada</button>
+      <button id="shareGif" class="hidden">🎞️ Enviar como GIF</button>
       <button id="shareVideo" class="hidden">📤 Enviar como vídeo comum</button>
     </div>
   </section>
@@ -231,6 +248,7 @@
 </main>
 
 <script src="remux.js"></script>
+<script src="webp.js"></script>
 <script>
 (() => {
   const $ = s => document.querySelector(s);
@@ -248,6 +266,7 @@
     top: '', bottom: '',
     buf: null, aStart: 0, aDur: 5,
     bg: 'transparent', kind: 'static', anim: 'talk',
+    outline: 'none', outlineW: 10, cut: false, imgCut: null,
     out: {}
   };
 
@@ -267,6 +286,7 @@
 
   async function loadImage(file){
     if (!file) return;
+    resetCut();
     st.frames = null; st.framesDur = 0;
     if (st.isVideo) { st.isVideo = false; st.vEl = null; $('#vTrim').classList.add('hidden'); if (st.audioFromVideo) $('#btnNoAudio').click(); st.vidBuf = null; $('#vidAudioRow').classList.add('hidden'); }
     if ((file.type || '').startsWith('video/') || /\.(mp4|mov|webm|3gp|m4v|mkv)$/i.test(file.name || '')) return loadVideo(file);
@@ -386,6 +406,7 @@
       }
       if (my !== extractId) return;
       st.frames = frames; st.framesDur = n / VFPS;
+      if (st.cut) { await applyCut(); }
       status.textContent = `Trecho de ${fmt(st.vStart)} a ${fmt(st.vStart + st.vDur)}. Arraste a imagem para escolher a parte da tela; use o zoom para aproximar.`;
     });
     return extracting;
@@ -406,15 +427,17 @@
 
   function imgAt(t){
     if (st.isVideo && !st.frames) return st.vEl;
-    if (!st.frames) return st.img;
+    if (!st.frames) return (st.cut && st.imgCut) || st.img;
+    let f;
     if (st.isVideo) {
       const { off, len } = vidRange();
       const i = Math.floor((off + (t % len)) * VFPS);
-      return st.frames[Math.max(0, Math.min(st.frames.length - 1, i))].c;
+      f = st.frames[Math.max(0, Math.min(st.frames.length - 1, i))];
+    } else {
+      const tt = t % st.framesDur;
+      f = st.frames.find(x => tt < x.t0 + x.dur) || st.frames[st.frames.length - 1];
     }
-    const tt = t % st.framesDur;
-    for (const f of st.frames) if (tt < f.t0 + f.dur) return f.c;
-    return st.frames[st.frames.length - 1].c;
+    return (st.cut && f.cut) || f.c;
   }
 
   // prévia animada quando a imagem é GIF
@@ -430,6 +453,8 @@
   $('#txtTop').oninput = e => { st.top = e.target.value; draw(); };
   $('#txtBottom').oninput = e => { st.bottom = e.target.value; draw(); };
   const setShape = seg('#shape', v => { st.shape = v; draw(); });
+  seg('#outline', v => { st.outline = v; draw(); });
+  $('#outlineW').oninput = e => { st.outlineW = +e.target.value; draw(); };
   const setKind = seg('#kind', v => { st.kind = v; $('#animBox').classList.toggle('hidden', v !== 'anim'); updAnimHint(); });
   const setAnim = seg('#anim', v => { st.anim = v; updAnimHint(); });
 
@@ -465,6 +490,7 @@
     c.beginPath();
     if (st.shape === 'circle') c.arc(s/2, s/2, s/2, 0, Math.PI*2);
     else if (st.shape === 'round') { const r = s*0.16; if (c.roundRect) c.roundRect(0,0,s,s,r); else c.rect(0,0,s,s); }
+    else if (st.shape === 'free') { c.rect(-s, -s, s*3, s*3); }
     else c.rect(0,0,s,s);
     c.clip();
   }
@@ -487,8 +513,33 @@
     c.fillText(text, s/2, y);
   }
 
-  // figurinha (fundo transparente) num canvas s x s, no instante t
+  // figurinha com borda (contorno em volta do desenho, como nos apps de figurinha)
+  const olC = document.createElement('canvas'), olS = document.createElement('canvas');
   function renderSticker(c, s, t = 0){
+    if (st.outline === 'none') return renderContent(c, s, t);
+    const r = Math.max(1, Math.round(st.outlineW * s / SIZE));
+    const inner = s - 2 * r;
+    if (olC.width !== inner) { olC.width = olC.height = inner; }
+    if (olS.width !== s) { olS.width = olS.height = s; }
+    const cx = olC.getContext('2d'), sx = olS.getContext('2d');
+    renderContent(cx, inner, t);
+    sx.clearRect(0, 0, s, s);
+    const steps = 24;
+    for (let i = 0; i < steps; i++) {
+      const a = i / steps * Math.PI * 2;
+      sx.drawImage(olC, r + Math.cos(a) * r, r + Math.sin(a) * r);
+    }
+    sx.drawImage(olC, r, r);
+    sx.globalCompositeOperation = 'source-in';
+    sx.fillStyle = st.outline; sx.fillRect(0, 0, s, s);
+    sx.globalCompositeOperation = 'source-over';
+    c.clearRect(0, 0, s, s);
+    c.drawImage(olS, 0, 0);
+    c.drawImage(olC, r, r);
+  }
+
+  // conteúdo da figurinha (fundo transparente) num canvas s x s, no instante t
+  function renderContent(c, s, t = 0){
     c.clearRect(0,0,s,s);
     const im = imgAt(t);
     c.save();
@@ -504,6 +555,79 @@
     c.restore();
     drawText(c, s, st.top, true);
     drawText(c, s, st.bottom, false);
+  }
+
+  /* ---------- Remover fundo ---------- */
+  let segmenter = null;
+  async function getSegmenter(){
+    if (segmenter) return segmenter;
+    const V = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+    const vision = await import(V + '/vision_bundle.mjs');
+    const fileset = await vision.FilesetResolver.forVisionTasks(V + '/wasm');
+    segmenter = await vision.ImageSegmenter.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite', delegate: 'CPU' },
+      runningMode: 'IMAGE', outputConfidenceMasks: true, outputCategoryMask: false
+    });
+    return segmenter;
+  }
+  // devolve um canvas com o fundo transparente
+  function cutout(src){
+    const w = src.naturalWidth || src.videoWidth || src.width, h = src.naturalHeight || src.videoHeight || src.height;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(src, 0, 0, w, h);
+    const res = segmenter.segment(c);
+    const m = res.confidenceMasks[0];
+    const mw = m.width, mh = m.height, conf = m.getAsFloat32Array();
+    // máscara -> canvas alfa
+    const mc = document.createElement('canvas'); mc.width = mw; mc.height = mh;
+    const mx = mc.getContext('2d'); const md = mx.createImageData(mw, mh);
+    for (let i = 0; i < conf.length; i++) {
+      const a = Math.max(0, Math.min(1, (conf[i] - 0.35) / 0.3));
+      md.data[i*4+3] = a * 255;
+    }
+    mx.putImageData(md, 0, 0);
+    res.close && res.close();
+    x.globalCompositeOperation = 'destination-in';
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(mc, 0, 0, w, h);
+    return c;
+  }
+  async function applyCut(){
+    const hint = $('#cutHint');
+    if (!st.img && !st.frames) { alert('Escolha uma imagem ou vídeo primeiro.'); return false; }
+    hint.textContent = 'Carregando o recorte automático… (só na primeira vez)';
+    try { await getSegmenter(); }
+    catch (e) { console.error(e); hint.textContent = 'Não consegui carregar o recorte automático. Verifique a internet e tente de novo.'; return false; }
+    if (st.frames) {
+      const list = st.frames;
+      for (let i = 0; i < list.length; i++) {
+        if (st.frames !== list) return false; // trocou o vídeo/trecho
+        if (!list[i].cut) list[i].cut = cutout(list[i].c);
+        if (i % 3 === 0) { hint.textContent = `Recortando… ${Math.round(i / list.length * 100)}%`; await new Promise(r => setTimeout(r)); }
+      }
+    } else if (!st.imgCut) {
+      st.imgCut = cutout(st.img);
+    }
+    hint.textContent = 'Fundo removido. Toque de novo para voltar ao original. Se quiser, escolha uma borda acima.';
+    return true;
+  }
+  $('#btnCut').onclick = async () => {
+    const b = $('#btnCut');
+    if (st.cut) { st.cut = false; b.classList.remove('pri'); b.textContent = '✂️ Remover fundo'; $('#cutHint').textContent = 'Recorta pessoas automaticamente (funciona melhor com pessoas bem visíveis).'; draw(); return; }
+    b.disabled = true;
+    const ok = await applyCut();
+    b.disabled = false;
+    if (ok) {
+      st.cut = true; b.classList.add('pri'); b.textContent = '✂️ Fundo removido (tocar para desfazer)';
+      if (st.shape !== 'free') setShape('free');
+      draw();
+    }
+  };
+  function resetCut(){
+    st.cut = false; st.imgCut = null;
+    const b = $('#btnCut'); b.classList.remove('pri'); b.textContent = '✂️ Remover fundo';
+    $('#cutHint').textContent = 'Recorta pessoas automaticamente (funciona melhor com pessoas bem visíveis).';
   }
 
   function draw(){
@@ -660,15 +784,40 @@
     const b = await new Promise(r => c.toBlob(r, 'image/png'));
     return new File([b], 'figurinha-imagem.png', { type: 'image/png' });
   }
+  // duração e quadros da animação (mesma lógica do GIF)
+  function animPlan(fps){
+    let dur;
+    if (st.isVideo) dur = Math.min(vidRange().len, 8);
+    else if (st.frames) dur = Math.min(st.framesDur, 8);
+    else if (st.anim === 'talk' && st.buf) dur = Math.min(st.aDur, 8);
+    else if (st.anim === 'spin') dur = 2;
+    else if (st.anim === 'bounce') dur = 4/3;
+    else dur = 2;
+    return { dur, n: Math.max(2, Math.round(dur * fps)) };
+  }
+  // WhatsApp: figurinha animada = WebP animado 512x512, até 500 KB, até 10s
+  async function makeAnimSticker(onProg){
+    const fps = st.isVideo ? 10 : 15;
+    const { n } = animPlan(fps);
+    const lv = st.anim === 'talk' ? levelsFromAudio(fps, n) : null;
+    const levels = []; let smooth = 0;
+    for (let i = 0; i < n; i++) { const raw = lv ? lv[i] : fakeLevel(i / fps); smooth = smooth * 0.5 + raw * 0.5; levels.push(smooth); }
+    const r = await WebPAnim.encode({
+      n, ms: 1000 / fps, size: SIZE, onProg,
+      render: (i, c, ctx) => renderFrame(ctx, SIZE, i / fps, st.anim === 'talk' ? levels[i] : 0, null)
+    });
+    return new File([r.bytes], 'figurinha-animada.webp', { type: 'image/webp' });
+  }
   async function makeSticker(){
     const c = document.createElement('canvas'); c.width = c.height = SIZE;
     renderSticker(c.getContext('2d'), SIZE, 0);
     // WhatsApp: 512x512, WebP, até 100 KB
-    for (const q of [0.92, 0.8, 0.65, 0.5, 0.35]) {
-      const b = await new Promise(r => c.toBlob(r, 'image/webp', q));
-      if (b && b.type === 'image/webp') { if (b.size <= 100*1024 || q === 0.35) return new File([b], 'figurinha.webp', { type: 'image/webp' }); }
-      else break; // navegador não gera WebP (ex.: iPhone) -> PNG
-    }
+    try {
+      for (const q of [0.92, 0.8, 0.65, 0.5, 0.35]) {
+        const b = await WebPAnim.encodeFrame(c, q);
+        if (b.length <= 100*1024 || q === 0.35) return new File([b], 'figurinha.webp', { type: 'image/webp' });
+      }
+    } catch (e) { console.warn('webp', e); }
     const png = await new Promise(r => c.toBlob(r, 'image/png'));
     return new File([png], 'figurinha.png', { type: 'image/png' });
   }
@@ -906,14 +1055,15 @@
     bar.style.display = 'block'; fill.style.width = '0%';
     // etapas e peso de cada uma na barra
     const steps = [];
-    if (anim) steps.push(['gif', 1]);
+    if (anim) steps.push(['webp', 1], ['gif', 1]);
     if (canVideo) steps.push(['video', 1]);
     let base = 0; const total = steps.reduce((a, s) => a + s[1], 0) || 1;
     const prog = w => p => fill.style.width = Math.round((base + p * w) / total * 100) + '%';
     try {
       updTrim();
-      const out = { sticker: null, gif: null, video: null, audio: null };
+      const out = { sticker: null, anim: null, gif: null, video: null, audio: null };
       for (const [name, w] of steps) {
+        if (name === 'webp') { status.textContent = 'Montando a figurinha animada…'; out.anim = await makeAnimSticker(prog(w)); }
         if (name === 'gif') { status.textContent = 'Montando o GIF animado…'; out.gif = await makeGif(prog(w)); }
         if (name === 'video') { status.textContent = 'Gravando a figurinha com som… deixe esta tela aberta (leva o tempo do áudio).'; Object.assign(out, await makeVideo(prog(w))); }
         base += w;
@@ -944,10 +1094,11 @@
     show('#soundBox', !!o.video); if (o.video) $('#outVideo').src = u(o.video);
     $('#pvSticker').src = u(o.sticker);
     show('#pvGifBox', !!o.gif); if (o.gif) $('#pvGif').src = u(o.gif);
+    show('#pvAnimBox', !!o.anim); if (o.anim) $('#pvAnim').src = u(o.anim);
+    show('#shareAnim', !!o.anim);
     show('#shareVideo', !!o.video);
     show('#shareGif', !!o.gif);
-    $('#shareSticker').classList.toggle('pri', !o.video && !o.gif);
-    $('#shareGif').classList.toggle('pri', !o.video && !!o.gif);
+    $('#shareSticker').classList.toggle('pri', !o.anim);
     $('#results').style.display = 'block';
     $('#results').scrollIntoView({ behavior: 'smooth' });
   }
@@ -966,7 +1117,7 @@
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     }
-    alert('Arquivo baixado! Agora abra o WhatsApp, toque no clipe 📎 e escolha o arquivo.');
+    alert('Arquivo baixado! Agora abra o WhatsApp, toque no clipe 📎 e escolha o arquivo (figurinhas .webp chegam como figurinha).');
   }
   // salvar no aparelho (iPhone: menu "Salvar vídeo"; Android: vai para Downloads/Galeria)
   const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -987,10 +1138,11 @@
   $('#shareVideo').onclick = () => shareFiles([st.out.video]);
   $('#shareGif').onclick = () => shareFiles([st.out.gif]);
   $('#shareSticker').onclick = () => shareFiles([st.out.sticker]);
+  $('#shareAnim').onclick = () => shareFiles([st.out.anim]);
 
   updAnimHint();
   // para testes automáticos
-  window.__ff = { st, setAudio, draw, loadImage, setKind, setAnim, GIF };
+  window.__ff = { st, setAudio, draw, loadImage, setKind, setAnim, setShape, GIF, applyCut };
 })();
 </script>
 </body>
