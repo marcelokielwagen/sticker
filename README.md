@@ -1,21 +1,19 @@
 # Sticker
 
-Crie figurinhas para o WhatsApp direto do celular: **paradas ou animadas (GIF), com ou sem áudio**. Aceita foto, GIF animado ou **vídeo** (usa o áudio original do vídeo).
+Crie figurinhas para o WhatsApp direto do celular, incluindo a nova **figurinha com áudio**.
 
 👉 **Abrir o app:** https://marcelokielwagen.github.io/sticker/
 
-## Como usar
-1. Escolha uma foto, GIF ou vídeo (galeria ou câmera), ajuste o zoom e escreva um texto se quiser. No vídeo, escolha o trecho (começo e duração, até 15s).
-2. (Opcional) Grave sua voz ou escolha um áudio/música (até 15 segundos).
-3. Escolha **Parada** ou **Animada (GIF)** e o tipo de animação (falando, tremendo, pulando, pulsando, girando).
-4. Toque em **Gerar** e depois em **Enviar** → escolha o WhatsApp.
+## Figurinha com áudio (nova função do WhatsApp)
+1. No site, escolha uma foto, GIF ou vídeo. No vídeo, escolha o trecho (até 5s); o som original vem junto. Também dá para gravar a voz ou escolher um áudio.
+2. Toque em **Gerar** e depois em **Salvar vídeo da figurinha** (sai um MP4 quadrado 512×512, até 5s, com som).
+3. No WhatsApp do celular: ícone de figurinhas → **Criar** → escolha o vídeo → ícone de som → **Som original** → Enviar.
 
-O app gera:
-- **Vídeo com som** (quando houver áudio) — a figurinha "falando", animada no ritmo do áudio (MP4).
-- **Figurinha** — imagem 512×512 em WebP (formato de figurinha do WhatsApp).
-- **GIF animado** — quando escolher "Animada".
-- **Áudio** — o trecho escolhido (quando houver áudio).
+> A função está sendo liberada aos poucos pelo WhatsApp (por enquanto no celular).
 
-> O WhatsApp não permite som dentro de figurinha, por isso o app entrega o vídeo e os arquivos separados.
+## Outras saídas
+- Figurinha parada (WebP 512×512)
+- GIF animado (falando, tremendo, pulando, pulsando, girando)
+- Imagem PNG + áudio (rota "imagem + áudio" de até 10s no WhatsApp)
 
 Tudo roda no próprio celular: nenhuma imagem ou áudio sai do aparelho.

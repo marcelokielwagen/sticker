@@ -92,8 +92,8 @@
     <div id="vTrim" class="hidden">
       <label class="lab" for="vStart">🎬 Começo do trecho: <b id="vStartLbl">0,0s</b> <span class="pill" id="vTotal"></span></label>
       <input id="vStart" type="range" min="0" max="0" step="0.1" value="0">
-      <label class="lab" for="vDur">Duração do trecho: <b id="vDurLbl">0,0s</b> <span class="pill">máx. 15s</span></label>
-      <input id="vDur" type="range" min="0.5" max="15" step="0.1" value="5">
+      <label class="lab" for="vDur">Duração do trecho: <b id="vDurLbl">0,0s</b> <span class="pill">máx. 5s</span></label>
+      <input id="vDur" type="range" min="0.5" max="5" step="0.1" value="5">
     </div>
     <p class="hint" id="imgHint">Arraste a imagem para posicionar. Use o zoom para aproximar. Também dá para fazer só com texto.</p>
 
@@ -127,8 +127,8 @@
       <div id="aSliders">
       <label class="lab" for="aStart">Começar em: <b id="aStartLbl">0,0s</b></label>
       <input id="aStart" type="range" min="0" max="0" step="0.1" value="0">
-      <label class="lab" for="aDur">Duração: <b id="aDurLbl">0,0s</b> <span class="pill">máx. 15s</span></label>
-      <input id="aDur" type="range" min="0.5" max="15" step="0.1" value="5">
+      <label class="lab" for="aDur">Duração: <b id="aDurLbl">0,0s</b> <span class="pill">máx. 10s</span></label>
+      <input id="aDur" type="range" min="0.5" max="10" step="0.1" value="5">
       </div>
       <div class="row" style="margin-top:10px">
         <button id="btnPlay">▶️ Ouvir trecho</button>
@@ -174,22 +174,43 @@
 
   <!-- Resultado -->
   <section class="card" id="results">
-    <h2>✅ Pronto! Agora envie</h2>
-    <video id="outVideo" class="hidden" controls playsinline></video>
-    <div class="previews">
+    <h2>✅ Pronto!</h2>
+
+    <div id="soundBox">
+      <h2 style="margin-top:4px">🔊 Figurinha com áudio do WhatsApp</h2>
+      <video id="outVideo" controls playsinline></video>
+      <div class="out">
+        <button id="saveVideo" class="pri">⬇️ Salvar vídeo da figurinha</button>
+      </div>
+      <div class="note">
+        <b>Depois de salvar, no WhatsApp do celular:</b>
+        <ol style="margin:6px 0 0;padding-left:20px">
+          <li>Abra uma conversa e toque no ícone de figurinhas 🙂.</li>
+          <li>Toque em <b>Criar</b> (o "+").</li>
+          <li>Escolha o vídeo salvo (<i>figurinha-com-audio.mp4</i>).</li>
+          <li>No editor, toque no ícone de <b>som</b> 🔊 (no alto) e escolha <b>Som original</b>.</li>
+          <li>Toque em <b>Enviar</b>. A figurinha fica salva com o símbolo de onda sonora.</li>
+        </ol>
+        <p style="margin:8px 0 0" class="hint">O WhatsApp ainda está liberando essa função aos poucos. Se não aparecer o ícone de som, atualize o WhatsApp e tente de novo em alguns dias.</p>
+      </div>
+      <details style="margin-top:10px">
+        <summary>Outra forma: imagem + áudio (até 10s)</summary>
+        <p>No editor do WhatsApp, escolha a <b>imagem</b> abaixo e, no ícone de som, escolha <b>Importar áudio</b> e pegue o áudio salvo.</p>
+        <div class="out">
+          <button id="savePng">🖼️ Salvar imagem (PNG)</button>
+          <button id="saveAudio">🔊 Salvar áudio</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="previews" style="margin-top:12px">
       <div id="pvStickerBox"><img id="pvSticker" class="outimg" alt="Figurinha">Figurinha</div>
       <div id="pvGifBox" class="hidden"><img id="pvGif" class="outimg" alt="GIF">GIF animado</div>
     </div>
     <div class="out" style="margin-top:10px">
-      <button id="shareVideo" class="pri hidden">📤 Enviar vídeo com som</button>
       <button id="shareGif" class="hidden">🎞️ Enviar GIF animado</button>
-      <button id="shareSticker">🏷️ Enviar figurinha</button>
-      <button id="shareAudio" class="hidden">🔊 Enviar só o áudio</button>
-      <button id="shareBoth" class="hidden">📦 Enviar figurinha + áudio juntos</button>
-    </div>
-    <div class="note" id="noteAudio">
-      <b>Sobre o som:</b> o WhatsApp não deixa figurinha ter som. Por isso, com áudio, o app gera o
-      <b>vídeo</b> (a figurinha falando, com som) e também a figurinha e o áudio separados, para mandar um logo depois do outro.
+      <button id="shareSticker">🏷️ Enviar figurinha (sem som)</button>
+      <button id="shareVideo" class="hidden">📤 Enviar como vídeo comum</button>
     </div>
   </section>
 
@@ -197,6 +218,7 @@
     <details>
       <summary>Dúvidas</summary>
       <ul>
+        <li><b>Figurinha com áudio:</b> é uma função nova do WhatsApp (nov/2026), feita no celular. O site prepara o vídeo no formato certo (quadrado, até 5s, com som) e você termina no WhatsApp, como explicado acima.</li>
         <li><b>O botão "Enviar" baixou o arquivo em vez de abrir o WhatsApp?</b> Seu navegador não permite compartilhar direto. Abra o WhatsApp, toque no clipe 📎 e escolha o arquivo baixado.</li>
         <li><b>Virar figurinha de verdade:</b> no WhatsApp, toque na imagem recebida e escolha "Salvar como figurinha" / "Adicionar às figurinhas" (ou use "Criar figurinha").</li>
         <li><b>GIF:</b> no WhatsApp ele aparece como GIF animado que repete sozinho.</li>
@@ -208,11 +230,13 @@
   </section>
 </main>
 
+<script src="remux.js"></script>
 <script>
 (() => {
   const $ = s => document.querySelector(s);
   const SIZE = 512;
-  const MAX_DUR = 15;
+  const MAX_DUR = 10;          // áudio (rota imagem + áudio do WhatsApp: até 10s)
+  const STK_DUR = 5;           // vídeo da figurinha com áudio: até 5s
   const GIF_SIZE = 320, GIF_FPS = 12;
 
   const st = {
@@ -279,7 +303,7 @@
     im.src = url;
   }
   // vídeo: escolhe o trecho, tira os quadros (10 por segundo) e usa o áudio original
-  const VFPS = 10, VMAX = 15;
+  const VFPS = 10, VMAX = 5;
   let extractId = 0, extracting = Promise.resolve();
   function seekTo(v, t){
     return new Promise(r => {
@@ -630,6 +654,12 @@
     return null;
   }
 
+  async function makePng(){
+    const c = document.createElement('canvas'); c.width = c.height = SIZE;
+    renderSticker(c.getContext('2d'), SIZE, 0);
+    const b = await new Promise(r => c.toBlob(r, 'image/png'));
+    return new File([b], 'figurinha-imagem.png', { type: 'image/png' });
+  }
   async function makeSticker(){
     const c = document.createElement('canvas'); c.width = c.height = SIZE;
     renderSticker(c.getContext('2d'), SIZE, 0);
@@ -676,7 +706,7 @@
   }
 
   async function makeGif(onProg){
-    const s = GIF_SIZE, fps = GIF_FPS;
+    const s = st.isVideo ? 240 : GIF_SIZE, fps = st.isVideo ? 10 : GIF_FPS;
     let dur;
     if (st.isVideo) dur = Math.min(vidRange().len, 8);
     else if (st.frames) dur = Math.min(st.framesDur, 6);
@@ -810,7 +840,7 @@
 
     const vStream = vc.captureStream(30);
     const mixed = new MediaStream([...vStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
-    const vRec = new MediaRecorder(mixed, vMime ? { mimeType: vMime, videoBitsPerSecond: 2_500_000 } : undefined);
+    const vRec = new MediaRecorder(mixed, vMime ? { mimeType: vMime, videoBitsPerSecond: 1_200_000, audioBitsPerSecond: 128000 } : undefined);
     const aRec = aMime ? new MediaRecorder(dest.stream, { mimeType: aMime }) : null;
     const vChunks = [], aChunks = [];
     vRec.ondataavailable = e => e.data.size && vChunks.push(e.data);
@@ -819,6 +849,7 @@
     const aDone = aRec ? new Promise(r => aRec.onstop = r) : Promise.resolve();
 
     const vbg = st.bg === 'transparent' ? '#ffffff' : st.bg;
+    const vDur = Math.min(st.aDur, STK_DUR);
     const td = new Uint8Array(an.fftSize);
     let level = 0, raf = 0, t0 = performance.now();
     const frame = () => {
@@ -828,6 +859,7 @@
       const t = (performance.now() - t0) / 1000;
       renderFrame(v, SIZE, t, level, vbg);
       onProg(Math.min(1, t / st.aDur));
+      if (t >= vDur - 0.3 && vRec.state === 'recording') vRec.stop();   // vídeo da figurinha: até 5s
       raf = requestAnimationFrame(frame);
     };
     frame();
@@ -838,14 +870,23 @@
     await new Promise(r => src.onended = r);
     await new Promise(r => setTimeout(r, 200));
     cancelAnimationFrame(raf);
-    vRec.stop(); if (aRec) aRec.stop();
+    if (vRec.state === 'recording') vRec.stop();
+    if (aRec) aRec.stop();
     await Promise.all([vDone, aDone]);
     vStream.getTracks().forEach(t => t.stop());
 
     const vType = (vRec.mimeType || vMime || 'video/webm').split(';')[0];
-    const video = new File([new Blob(vChunks, { type: vType })], 'figurinha-falante.' + extOf(vType), { type: vType });
+    // MP4 do Chrome vem "fragmentado" (duração 0 no cabeçalho); converte para MP4 normal
+    const fix = async (chunks, type) => {
+      const blob = new Blob(chunks, { type });
+      if (!type.includes('mp4') || !window.MP4Remux) return blob;
+      try { return new Blob([MP4Remux.remux(await blob.arrayBuffer())], { type }); }
+      catch (e) { console.warn('remux', e); return blob; }
+    };
+    const video = new File([await fix(vChunks, vType)], 'figurinha-com-audio.' + extOf(vType), { type: vType });
+    const aType = aMime ? aMime.split(';')[0] : '';
     const audio = aRec && aChunks.length
-      ? new File([new Blob(aChunks, { type: aMime.split(';')[0] })], 'audio.' + extOf(aMime), { type: aMime.split(';')[0] })
+      ? new File([await fix(aChunks, aType)], 'audio.' + extOf(aMime), { type: aType })
       : encodeWav(st.buf, st.aStart, st.aDur);
     return { video, audio };
   }
@@ -874,11 +915,12 @@
       const out = { sticker: null, gif: null, video: null, audio: null };
       for (const [name, w] of steps) {
         if (name === 'gif') { status.textContent = 'Montando o GIF animado…'; out.gif = await makeGif(prog(w)); }
-        if (name === 'video') { status.textContent = 'Gravando o vídeo com som… deixe esta tela aberta (leva o tempo do áudio).'; Object.assign(out, await makeVideo(prog(w))); }
+        if (name === 'video') { status.textContent = 'Gravando a figurinha com som… deixe esta tela aberta (leva o tempo do áudio).'; Object.assign(out, await makeVideo(prog(w))); }
         base += w;
       }
       if (withAudio && !out.audio) out.audio = encodeWav(st.buf, st.aStart, st.aDur);
       out.sticker = await makeSticker();
+      if (withAudio) out.png = await makePng();
       st.out = out;
       showResults(out);
       fill.style.width = '100%';
@@ -899,14 +941,11 @@
     urls.splice(0).forEach(u => URL.revokeObjectURL(u));
     const u = f => { const x = URL.createObjectURL(f); urls.push(x); return x; };
     const show = (sel, on) => $(sel).classList.toggle('hidden', !on);
-    show('#outVideo', !!o.video); if (o.video) $('#outVideo').src = u(o.video);
+    show('#soundBox', !!o.video); if (o.video) $('#outVideo').src = u(o.video);
     $('#pvSticker').src = u(o.sticker);
     show('#pvGifBox', !!o.gif); if (o.gif) $('#pvGif').src = u(o.gif);
     show('#shareVideo', !!o.video);
     show('#shareGif', !!o.gif);
-    show('#shareAudio', !!o.audio);
-    show('#shareBoth', !!o.audio);
-    show('#noteAudio', !!o.audio);
     $('#shareSticker').classList.toggle('pri', !o.video && !o.gif);
     $('#shareGif').classList.toggle('pri', !o.video && !!o.gif);
     $('#results').style.display = 'block';
@@ -929,11 +968,25 @@
     }
     alert('Arquivo baixado! Agora abra o WhatsApp, toque no clipe 📎 e escolha o arquivo.');
   }
+  // salvar no aparelho (iPhone: menu "Salvar vídeo"; Android: vai para Downloads/Galeria)
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  async function saveFile(f){
+    if (!f) return;
+    if (isIOS && navigator.canShare && navigator.canShare({ files: [f] })) {
+      try { await navigator.share({ files: [f] }); return; } catch (err) { if (err.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(f); a.download = f.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    $('#status').textContent = '';
+  }
+  $('#saveVideo').onclick = () => saveFile(st.out.video);
+  $('#savePng').onclick = () => saveFile(st.out.png);
+  $('#saveAudio').onclick = () => saveFile(st.out.audio);
   $('#shareVideo').onclick = () => shareFiles([st.out.video]);
   $('#shareGif').onclick = () => shareFiles([st.out.gif]);
   $('#shareSticker').onclick = () => shareFiles([st.out.sticker]);
-  $('#shareAudio').onclick = () => shareFiles([st.out.audio]);
-  $('#shareBoth').onclick = () => shareFiles([st.out.sticker, st.out.audio]);
 
   updAnimHint();
   // para testes automáticos
