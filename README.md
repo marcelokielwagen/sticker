@@ -2,7 +2,7 @@
 
 Crie figurinhas para o WhatsApp direto do celular: **paradas ou animadas (GIF), com ou sem áudio**. Aceita foto ou GIF animado como imagem.
 
-👉 **Abrir o app:** https://marcelokielwagen.github.io/figurinha-falante/
+👉 **Abrir o app:** https://marcelokielwagen.github.io/sticker/
 
 ## Como usar
 1. Escolha uma foto (galeria ou câmera), ajuste o zoom e escreva um texto se quiser.
