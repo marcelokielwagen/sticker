@@ -1,4 +1,4 @@
-# Figurinha Falante 🗣️
+# Sticker
 
 Crie figurinhas para o WhatsApp direto do celular: **paradas ou animadas (GIF), com ou sem áudio**. Aceita foto ou GIF animado como imagem.
 

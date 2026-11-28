@@ -1,6 +1,6 @@
 {
-  "name": "Figurinha Falante",
-  "short_name": "Figurinha",
+  "name": "Sticker",
+  "short_name": "Sticker",
   "description": "Crie figurinhas com áudio para o WhatsApp",
   "start_url": "./",
   "display": "standalone",
