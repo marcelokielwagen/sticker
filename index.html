@@ -80,13 +80,13 @@
 
   <!-- 1. Imagem -->
   <section class="card">
-    <h2><span class="step">1</span> Escolha a imagem</h2>
+    <h2><span class="step">1</span> Escolha a imagem ou vídeo</h2>
     <div class="row">
-      <button id="btnGaleria">🖼️ Galeria (foto ou GIF)</button>
+      <button id="btnGaleria">🖼️ Galeria (foto, GIF ou vídeo)</button>
       <button id="btnCamera">📷 Câmera</button>
     </div>
-    <input id="fileImg" type="file" accept="image/*">
-    <input id="fileCam" type="file" accept="image/*" capture="environment">
+    <input id="fileImg" type="file" accept="image/*,video/*">
+    <input id="fileCam" type="file" accept="image/*,video/*" capture="environment">
 
     <div class="stage"><canvas id="preview" width="512" height="512"></canvas></div>
     <p class="hint" id="imgHint">Arraste a imagem para posicionar. Use o zoom para aproximar. Também dá para fazer só com texto.</p>
@@ -170,7 +170,7 @@
       <div id="pvGifBox" class="hidden"><img id="pvGif" class="outimg" alt="GIF">GIF animado</div>
     </div>
     <div class="out" style="margin-top:10px">
-      <button id="shareVideo" class="pri hidden">📤 Enviar vídeo com som (figurinha falante)</button>
+      <button id="shareVideo" class="pri hidden">📤 Enviar vídeo com som</button>
       <button id="shareGif" class="hidden">🎞️ Enviar GIF animado</button>
       <button id="shareSticker">🏷️ Enviar figurinha</button>
       <button id="shareAudio" class="hidden">🔊 Enviar só o áudio</button>
@@ -206,8 +206,9 @@
 
   const st = {
     img: null,            // imagem parada
-    frames: null,         // GIF de entrada: [{c: canvas, t0, dur}]
+    frames: null,         // GIF ou vídeo de entrada: [{c: canvas, t0, dur}]
     framesDur: 0,
+    isVideo: false,
     zoom: 1, ox: 0, oy: 0, shape: 'square',
     top: '', bottom: '',
     buf: null, aStart: 0, aDur: 5,
@@ -231,7 +232,8 @@
 
   async function loadImage(file){
     if (!file) return;
-    st.frames = null; st.framesDur = 0;
+    st.frames = null; st.framesDur = 0; st.isVideo = false;
+    if ((file.type || '').startsWith('video/') || /\.(mp4|mov|webm|3gp|m4v|mkv)$/i.test(file.name || '')) return loadVideo(file);
     // GIF / WebP animado: tenta ler todos os quadros
     if (/gif|webp|png/.test(file.type) && 'ImageDecoder' in window) {
       try {
@@ -264,10 +266,61 @@
     im.onerror = () => alert('Não consegui abrir essa imagem. Tente outra (JPG, PNG ou GIF).');
     im.src = url;
   }
+  // vídeo: tira os quadros (10 por segundo) e usa o áudio original
+  const VFPS = 10, VMAX = 15;
+  async function loadVideo(file){
+    const status = $('#imgHint');
+    status.textContent = 'Lendo o vídeo…';
+    const url = URL.createObjectURL(file);
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+    try {
+      await new Promise((ok, fail) => { v.onloadedmetadata = ok; v.onerror = () => fail(new Error('formato')); v.load(); });
+      try { await v.play(); v.pause(); } catch (e) {}
+    } catch (e) {
+      status.textContent = '';
+      alert('Não consegui abrir esse vídeo. Tente outro (MP4 do celular funciona melhor).'); return;
+    }
+    // áudio original do vídeo
+    let hasAudio = false;
+    try { await setAudio(await file.arrayBuffer(), 'áudio do vídeo', true); hasAudio = !!st.buf; } catch (e) {}
+    if (!hasAudio) $('#btnNoAudio').click();
+    const dur = Math.min(isFinite(v.duration) ? v.duration : VMAX, VMAX);
+    const k = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight));
+    const w = Math.max(1, Math.round(v.videoWidth * k)), h = Math.max(1, Math.round(v.videoHeight * k));
+    const n = Math.max(1, Math.floor(dur * VFPS));
+    const frames = [];
+    for (let i = 0; i < n; i++) {
+      v.currentTime = Math.min(i / VFPS, Math.max(0, v.duration - 0.05));
+      await new Promise(r => { const done = () => { v.removeEventListener('seeked', done); r(); }; v.addEventListener('seeked', done); setTimeout(done, 1500); });
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(v, 0, 0, w, h);
+      frames.push({ c, t0: i / VFPS, dur: 1 / VFPS });
+      if (i % 5 === 0) status.textContent = `Lendo o vídeo… ${Math.round(i / n * 100)}%`;
+    }
+    URL.revokeObjectURL(url);
+    st.frames = frames; st.framesDur = n / VFPS; st.isVideo = true; st.img = frames[0].c;
+    setKind('anim'); setAnim('none');
+    resetPos(); startPreviewLoop();
+    status.textContent = `Vídeo carregado (${fmt(st.framesDur)}${hasAudio ? ', com o áudio original' : ', sem áudio'}). Use "Começar em" e "Duração" no passo 2 para escolher o trecho.`;
+    if (dur >= VMAX && v.duration > VMAX) status.textContent += ` Vídeo longo: usei só os primeiros ${VMAX}s.`;
+  }
+  // trecho do vídeo em uso (segue o corte do áudio)
+  function vidRange(){
+    const off = st.buf ? st.aStart : 0;
+    const len = st.buf ? st.aDur : st.framesDur;
+    return { off, len: Math.max(0.1, Math.min(len, st.framesDur - off)) };
+  }
+
   function resetPos(){ st.zoom = 1; st.ox = 0; st.oy = 0; $('#zoom').value = 1; }
 
   function imgAt(t){
     if (!st.frames) return st.img;
+    if (st.isVideo) {
+      const { off, len } = vidRange();
+      const i = Math.floor((off + (t % len)) * VFPS);
+      return st.frames[Math.max(0, Math.min(st.frames.length - 1, i))].c;
+    }
     const tt = t % st.framesDur;
     for (const f of st.frames) if (tt < f.t0 + f.dur) return f.c;
     return st.frames[st.frames.length - 1].c;
@@ -441,7 +494,7 @@
     tick(); recTimer = setInterval(tick, 250);
   };
 
-  async function setAudio(arrBuf, name){
+  async function setAudio(arrBuf, name, quiet){
     try {
       const ac = ctxAudio();
       st.buf = await new Promise((ok, fail) => {
@@ -449,7 +502,8 @@
         if (p && p.catch) p.catch(fail);
       });
     } catch (err) {
-      alert('Não consegui ler esse áudio. Tente outro arquivo (MP3, M4A, OGG...).');
+      if (!quiet) alert('Não consegui ler esse áudio. Tente outro arquivo (MP3, M4A, OGG...).');
+      st.buf = null;
       return;
     }
     const d = st.buf.duration;
@@ -552,7 +606,8 @@
   async function makeGif(onProg){
     const s = GIF_SIZE, fps = GIF_FPS;
     let dur;
-    if (st.frames) dur = Math.min(st.framesDur, 6);
+    if (st.isVideo) dur = Math.min(vidRange().len, 8);
+    else if (st.frames) dur = Math.min(st.framesDur, 6);
     else if (st.anim === 'talk' && st.buf) dur = Math.min(st.aDur, 6);
     else if (st.anim === 'spin') dur = 2;
     else if (st.anim === 'bounce') dur = 4/3;
